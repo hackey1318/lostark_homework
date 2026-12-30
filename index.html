@@ -144,6 +144,7 @@
         <span id="demoBadge" class="rounded bg-[#26221a] px-1.5 py-0.5 text-[11px] font-medium text-[#d9b15f]">예시 데이터</span>
         <nav class="ml-1 flex items-center gap-1 border-l border-[#2a2d36] pl-3 text-xs">
           <button id="tabChecklist" type="button" class="rounded px-2.5 py-1 font-semibold text-[#f1f3f5] bg-[#252830]">숙제표</button>
+          <button id="tabStats" type="button" class="rounded px-2.5 py-1 text-[#8b909a] hover:text-[#e8eaed]">주간 통계</button>
           <button id="tabRewardTable" type="button" class="rounded px-2.5 py-1 text-[#8b909a] hover:text-[#e8eaed]">골드 기준표</button>
         </nav>
       </div>
@@ -222,37 +223,51 @@
           </div>
         </div>
       </section>
-      <!-- Single-Row Compact Summary Bar -->
-      <section class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded border border-[#252830] bg-[#181a1f] px-4 py-2.5 text-xs">
-        <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5">
-          <div class="flex items-baseline gap-1.5">
-            <span class="text-[#8b909a]">획득</span>
-            <strong id="kpiEarnedTotal" class="text-[15px] font-bold tabular-nums text-[#5fb882]">0 G</strong>
-            <span class="text-[11px] text-[#7c8291]">(거래 <span id="kpiEarnedTrade" class="tabular-nums text-[#d9b15f]">0</span> · 귀속 <span id="kpiEarnedBound" class="tabular-nums text-[#7aa7d9]">0</span>)</span>
+      <!-- Compact Summary Card with Stacked Gold Bar & Raid Count Chips -->
+      <section class="rounded border border-[#252830] bg-[#181a1f] px-4 py-2.5 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+          <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5">
+            <div class="flex items-baseline gap-1.5">
+              <span class="text-[#8b909a]">획득</span>
+              <strong id="kpiEarnedTotal" class="text-[15px] font-bold tabular-nums text-[#5fb882]">0 G</strong>
+              <span class="text-[11px] text-[#7c8291]">(거래 <span id="kpiEarnedTrade" class="tabular-nums text-[#d9b15f]">0</span> · 귀속 <span id="kpiEarnedBound" class="tabular-nums text-[#7aa7d9]">0</span>)</span>
+            </div>
+            <div class="hidden h-3.5 w-px bg-[#2a2d36] sm:block"></div>
+            <div class="flex items-baseline gap-1.5">
+              <span class="text-[#8b909a]">예정</span>
+              <strong id="kpiPlannedTotal" class="font-semibold tabular-nums text-[#e8eaed]">0 G</strong>
+              <span class="text-[11px] text-[#7c8291]">(잔여 <span id="kpiRemainingTotal" class="tabular-nums text-[#cfd4dc]">0 G</span>)</span>
+            </div>
           </div>
-          <div class="hidden h-3.5 w-px bg-[#2a2d36] sm:block"></div>
-          <div class="flex items-baseline gap-1.5">
-            <span class="text-[#8b909a]">예정</span>
-            <strong id="kpiPlannedTotal" class="font-semibold tabular-nums text-[#e8eaed]">0 G</strong>
-            <span class="text-[11px] text-[#7c8291]">(잔여 <span id="kpiRemainingTotal" class="tabular-nums text-[#cfd4dc]">0 G</span>)</span>
+
+          <div class="flex items-center gap-4">
+            <div class="flex items-center gap-2">
+              <span class="text-[#8b909a]">완료</span>
+              <strong id="kpiProgressCount" class="tabular-nums text-[#e8eaed]">0/0</strong>
+              <span id="kpiProgressPct" class="tabular-nums text-[#7c8291]">(0%)</span>
+              <div class="hidden h-1.5 w-20 overflow-hidden rounded-sm bg-[#252830] sm:block">
+                <div id="kpiProgressBar" class="h-full bg-[#5fb882] transition-all duration-200" style="width: 0%"></div>
+              </div>
+            </div>
+            <div class="h-3.5 w-px bg-[#2a2d36]"></div>
+            <div class="flex items-center gap-1">
+              <span class="text-[#8b909a]">골드 지정</span>
+              <strong id="kpiGoldChars" class="tabular-nums text-[#d9b15f]">0</strong><span id="kpiGoldLimit" class="text-[#7c8291]">/6</span>
+            </div>
           </div>
         </div>
 
-        <div class="flex items-center gap-4">
-          <div class="flex items-center gap-2">
-            <span class="text-[#8b909a]">완료</span>
-            <strong id="kpiProgressCount" class="tabular-nums text-[#e8eaed]">0/0</strong>
-            <span id="kpiProgressPct" class="tabular-nums text-[#7c8291]">(0%)</span>
-            <div class="hidden h-1.5 w-20 overflow-hidden rounded-sm bg-[#252830] sm:block">
-              <div id="kpiProgressBar" class="h-full bg-[#5fb882] transition-all duration-200" style="width: 0%"></div>
-            </div>
+        <!-- Stacked Trade / Bound / Remaining Gold Bar -->
+        <div class="mt-2.5 flex items-center gap-2.5">
+          <div id="kpiGoldStackWrap" title="거래 가능(금색) · 귀속(파란색) · 잔여 예정(회색)" class="flex h-1.5 flex-1 overflow-hidden rounded-full bg-[#242730]">
+            <div id="kpiStackTrade" class="h-full bg-[#d9b15f] transition-all duration-300" style="width: 0%"></div>
+            <div id="kpiStackBound" class="h-full bg-[#7aa7d9] transition-all duration-300" style="width: 0%"></div>
           </div>
-          <div class="h-3.5 w-px bg-[#2a2d36]"></div>
-          <div class="flex items-center gap-1">
-            <span class="text-[#8b909a]">골드 지정</span>
-            <strong id="kpiGoldChars" class="tabular-nums text-[#d9b15f]">0</strong><span id="kpiGoldLimit" class="text-[#7c8291]">/6</span>
-          </div>
+          <span id="kpiGoldPctLabel" class="shrink-0 text-[10px] tabular-nums text-[#7c8291]">골드 0%</span>
         </div>
+
+        <!-- Raid Remaining Count Interactive Filter Chips -->
+        <div id="raidCountChips" class="mt-2 flex flex-wrap items-center gap-1.5 border-t border-[#22252d] pt-2"></div>
       </section>
 
       <!-- Compact Utility Bar -->
@@ -265,9 +280,13 @@
           <select id="filterServerSelect" class="flat-select py-1.5">
             <option value="ALL">전체 서버</option>
           </select>
-          <label class="inline-flex cursor-pointer items-center gap-1.5 rounded border border-[#252830] bg-[#181a1f] px-2.5 py-1.5 text-[#aeb4c0]">
+          <label class="inline-flex cursor-pointer items-center gap-1.5 rounded border border-[#252830] bg-[#181a1f] px-2.5 py-1.5 text-[#aeb4c0] hover:border-[#363b47]">
             <input id="onlyUnfinishedChk" type="checkbox" class="mini-chk" />
             <span>미완료만</span>
+          </label>
+          <label title="2종 모두 완료한 캐릭터를 목록 아래로 내립니다" class="inline-flex cursor-pointer items-center gap-1.5 rounded border border-[#252830] bg-[#181a1f] px-2.5 py-1.5 text-[#aeb4c0] hover:border-[#363b47]">
+            <input id="sortCompletedBottomChk" type="checkbox" class="mini-chk" />
+            <span>완료 아래로</span>
           </label>
         </div>
 
@@ -297,6 +316,76 @@
         </div>
       </section>
     </div>
+
+    <!-- WEEKLY STATS & CHARTS VIEW -->
+    <section id="statsView" class="hidden space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 rounded border border-[#252830] bg-[#181a1f] px-4 py-2.5 text-xs">
+        <div>
+          <h2 class="text-sm font-semibold text-[#f1f3f5]">주간 숙제 통계 & 그래프</h2>
+          <p id="statsScopeDesc" class="mt-0.5 text-[11px] text-[#8b909a]">현재 계정의 레이드별 잔여 횟수, 거래·귀속 골드 비중 및 주차별 추이를 한눈에 확인합니다.</p>
+        </div>
+        <div id="statsScopeToggleWrap" class="hidden items-center gap-1">
+          <button id="statsScopeAllBtn" type="button" class="rounded border px-2.5 py-1 text-[11px] font-medium">전체 계정</button>
+          <button id="statsScopeSingleBtn" type="button" class="rounded border px-2.5 py-1 text-[11px] font-medium">현재 계정</button>
+        </div>
+      </div>
+
+      <!-- Top 4 KPI Mini Cards -->
+      <div id="statsTopCards" class="grid grid-cols-2 gap-3 lg:grid-cols-4"></div>
+
+      <!-- Middle Row: Raid Remaining Bar Chart + Trade/Bound Donut Chart -->
+      <div class="grid grid-cols-1 gap-3 lg:grid-cols-12">
+        <div class="rounded border border-[#252830] bg-[#181a1f] p-4 lg:col-span-7">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-xs font-semibold text-[#f1f3f5]">레이드별 진행 · 남은 판수</h3>
+              <p class="mt-0.5 text-[11px] text-[#7c8291]">공대·지인 팟 일정 확인용 레이드별 잔여 횟수 및 골드 현황</p>
+            </div>
+          </div>
+          <div id="statsRaidBars" class="mt-3.5 space-y-3.5"></div>
+        </div>
+
+        <div class="rounded border border-[#252830] bg-[#181a1f] p-4 lg:col-span-5">
+          <div>
+            <h3 class="text-xs font-semibold text-[#f1f3f5]">골드 구성 비중 (거래 · 귀속 · 잔여)</h3>
+            <p class="mt-0.5 text-[11px] text-[#7c8291]">더보기 비용 차감 후 순골드 기준</p>
+          </div>
+          <div id="statsGoldDonut" class="mt-3 flex flex-col items-center gap-4 sm:flex-row sm:justify-around"></div>
+        </div>
+      </div>
+
+      <!-- Account / Character Gold Contribution Chart -->
+      <div class="rounded border border-[#252830] bg-[#181a1f] p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 id="statsContribTitle" class="text-xs font-semibold text-[#f1f3f5]">캐릭터별 주간 골드 기여도</h3>
+            <p class="mt-0.5 text-[11px] text-[#7c8291]">금색: 획득 거래 · 파란색: 획득 귀속 · 회색: 미완료 예정 골드</p>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] text-[#8b909a]">
+            <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-[#d9b15f]"></span>거래</span>
+            <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-[#7aa7d9]"></span>귀속</span>
+            <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-[#2c303a]"></span>예정</span>
+          </div>
+        </div>
+        <div id="statsAccountBars" class="mt-3 hidden space-y-2 border-b border-[#22252d] pb-3.5"></div>
+        <div id="statsCharBars" class="mt-3 space-y-2"></div>
+      </div>
+
+      <!-- Weekly History Trend Chart (SVG) -->
+      <div class="rounded border border-[#252830] bg-[#181a1f] p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-xs font-semibold text-[#f1f3f5]">주차별 획득 골드 추이 (최근 8주)</h3>
+            <p class="mt-0.5 text-[11px] text-[#7c8291]">매주 수요일 오전 6시 초기화 시 지난주 획득 골드가 자동 기록됩니다</p>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] text-[#8b909a]">
+            <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-[#d9b15f]"></span>거래</span>
+            <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-[#7aa7d9]"></span>귀속</span>
+          </div>
+        </div>
+        <div id="statsWeeklyTrend" class="mt-3"></div>
+      </div>
+    </section>
 
     <!-- REWARD TABLE VIEW -->
     <section id="rewardTableView" class="hidden">
@@ -459,6 +548,13 @@
 
       const RAID_MAP = {};
       RAID_CATALOG.forEach((r) => { RAID_MAP[r.id] = r; });
+
+      const RAID_THEME = {
+        belgardin: { key: 'belgardin', name: '벨가르딘', color: '#e08b4f', border: '#6b4528', bg: '#241a13' },
+        serka: { key: 'serka', name: '세르카', color: '#a78bfa', border: '#4c3d75', bg: '#1c1828' },
+        cathedral: { key: 'cathedral', name: '지평의 성당', color: '#4ecdc4', border: '#275955', bg: '#132221' }
+      };
+      const RAID_KEY_ORDER = ['belgardin', 'serka', 'cathedral'];
 
       const STORAGE_STATE_KEY = 'loa_part2_weekly_tracker_v1';
       const STORAGE_APIKEY_KEY = 'loa_part2_api_key_v1';
@@ -639,11 +735,16 @@
         version: 2,
         weekKey: getCurrentWeekKey(),
         editMode: false,
+        editingSlotKey: null,
         activeTab: 'checklist',
         apiPanelOpen: true,
         viewMode: 'single',
+        statsScope: 'all',
         allFilterServer: 'ALL',
         allOnlyUnfinished: false,
+        filterRaidKey: 'ALL',
+        sortCompletedBottom: false,
+        weeklyHistory: [],
         activeAccountId: 'acc_1',
         accounts: [
           createAccountObj('acc_1', '계정 1', {
@@ -652,6 +753,10 @@
           })
         ]
       };
+
+      function getSlotKey(accId, charId, slotIdx) {
+        return `${accId}::${charId}::${slotIdx}`;
+      }
 
       function isAllView() {
         return state.viewMode === 'all' && state.accounts.length > 1;
@@ -723,6 +828,8 @@
               state.viewMode = (parsed.viewMode === 'all' && state.accounts.length > 1) ? 'all' : 'single';
               state.allFilterServer = parsed.allFilterServer || 'ALL';
               state.allOnlyUnfinished = Boolean(parsed.allOnlyUnfinished);
+              state.sortCompletedBottom = Boolean(parsed.sortCompletedBottom);
+              state.weeklyHistory = Array.isArray(parsed.weeklyHistory) ? parsed.weeklyHistory.slice(-12) : [];
             } else if (parsed && Array.isArray(parsed.characters)) {
               // Migrate legacy v1 single-account state seamlessly
               state.version = 2;
@@ -746,6 +853,7 @@
 
         const currentWeek = getCurrentWeekKey();
         if (state.weekKey !== currentWeek) {
+          archiveCurrentWeekSnapshot(state.weekKey);
           state.weekKey = currentWeek;
           state.accounts.forEach((acc) => {
             acc.characters.forEach((ch) => {
@@ -753,13 +861,49 @@
             });
           });
           saveState();
-          showToast('수요일 오전 6시가 지나 모든 계정의 주간 체크가 초기화되었습니다.', 'info');
+          showToast('수요일 오전 6시가 지나 지난주 기록을 저장하고 모든 계정의 주간 체크를 초기화했습니다.', 'info');
         }
 
         const savedKey = safeReadStorage(STORAGE_APIKEY_KEY);
         if (savedKey) document.getElementById('apiKeyInput').value = savedKey;
         const activeAcc = getActiveAccount();
         document.getElementById('repCharInput').value = activeAcc.repCharName || '';
+      }
+
+      function archiveCurrentWeekSnapshot(weekKey) {
+        if (!weekKey) return;
+        const realAccounts = state.accounts.filter((a) => !a.isDemo);
+        const targetAccounts = realAccounts.length > 0 ? realAccounts : state.accounts;
+        let earnedTrade = 0;
+        let earnedBound = 0;
+        let plannedTotal = 0;
+        let doneSlots = 0;
+        let totalSlots = 0;
+        targetAccounts.forEach((acc) => {
+          const s = calcAccountStats(acc);
+          earnedTrade += s.earnedTrade;
+          earnedBound += s.earnedBound;
+          plannedTotal += s.plannedTotal;
+          doneSlots += s.doneSlots;
+          totalSlots += s.totalSlots;
+        });
+        if (earnedTrade + earnedBound === 0 && doneSlots === 0) return;
+        const entry = {
+          weekKey,
+          earnedTrade,
+          earnedBound,
+          earnedTotal: earnedTrade + earnedBound,
+          plannedTotal,
+          doneSlots,
+          totalSlots
+        };
+        const existingIdx = state.weeklyHistory.findIndex((h) => h.weekKey === weekKey);
+        if (existingIdx >= 0) state.weeklyHistory[existingIdx] = entry;
+        else state.weeklyHistory.push(entry);
+        state.weeklyHistory.sort((a, b) => String(a.weekKey).localeCompare(String(b.weekKey)));
+        if (state.weeklyHistory.length > 12) {
+          state.weeklyHistory = state.weeklyHistory.slice(-12);
+        }
       }
 
       function saveState() {
@@ -770,6 +914,8 @@
           viewMode: state.viewMode,
           allFilterServer: state.allFilterServer,
           allOnlyUnfinished: state.allOnlyUnfinished,
+          sortCompletedBottom: state.sortCompletedBottom,
+          weeklyHistory: state.weeklyHistory,
           activeAccountId: state.activeAccountId,
           accounts: state.accounts
         }));
@@ -1093,6 +1239,9 @@
 
         const remaining = Math.max(0, st.plannedTotal - st.earnedTotal);
         const pct = st.totalSlots > 0 ? Math.round((st.doneSlots / st.totalSlots) * 100) : 0;
+        const tradePct = st.plannedTotal > 0 ? Math.min(100, (st.earnedTrade / st.plannedTotal) * 100) : 0;
+        const boundPct = st.plannedTotal > 0 ? Math.min(100 - tradePct, (st.earnedBound / st.plannedTotal) * 100) : 0;
+        const goldPct = st.plannedTotal > 0 ? Math.round((st.earnedTotal / st.plannedTotal) * 100) : 0;
 
         document.getElementById('kpiEarnedTotal').textContent = `${formatGold(st.earnedTotal)} G`;
         document.getElementById('kpiEarnedTrade').textContent = formatGold(st.earnedTrade);
@@ -1104,10 +1253,100 @@
         document.getElementById('kpiProgressBar').style.width = `${pct}%`;
         document.getElementById('kpiGoldChars').textContent = String(st.goldCharCount);
         document.getElementById('kpiGoldLimit').textContent = `/${goldLimit}`;
+        document.getElementById('kpiStackTrade').style.width = `${tradePct.toFixed(1)}%`;
+        document.getElementById('kpiStackBound').style.width = `${boundPct.toFixed(1)}%`;
+        document.getElementById('kpiGoldPctLabel').textContent = `골드 ${goldPct}%`;
+        document.getElementById('kpiGoldStackWrap').title =
+          `거래 ${formatGold(st.earnedTrade)}G (${Math.round(tradePct)}%) · 귀속 ${formatGold(st.earnedBound)}G (${Math.round(boundPct)}%) · 잔여 ${formatGold(remaining)}G`;
 
         const demoBadge = document.getElementById('demoBadge');
         if (showDemo) demoBadge.classList.remove('hidden');
         else demoBadge.classList.add('hidden');
+
+        renderRaidCountChips();
+      }
+
+      function getCurrentVisibleAccounts() {
+        return isAllView() ? state.accounts : [getActiveAccount()];
+      }
+
+      function calcRaidBreakdown(accounts) {
+        const map = {};
+        RAID_KEY_ORDER.forEach((k) => {
+          map[k] = {
+            key: k,
+            name: RAID_THEME[k].name,
+            total: 0,
+            done: 0,
+            remaining: 0,
+            earnedGold: 0,
+            plannedGold: 0,
+            remainingByVariant: {}
+          };
+        });
+
+        accounts.forEach((acc) => {
+          (acc.characters || []).forEach((ch) => {
+            (ch.slots || []).forEach((slot) => {
+              if (!slot.raidId || !RAID_MAP[slot.raidId]) return;
+              const r = RAID_MAP[slot.raidId];
+              const b = map[r.raidKey];
+              if (!b) return;
+              const g = calcSlotGold(slot, ch.isGold);
+              b.total++;
+              b.plannedGold += g.total;
+              if (slot.done) {
+                b.done++;
+                b.earnedGold += g.total;
+              } else {
+                b.remaining++;
+                const varLabel = `${r.mode} ${r.diff}`;
+                b.remainingByVariant[varLabel] = (b.remainingByVariant[varLabel] || 0) + 1;
+              }
+            });
+          });
+        });
+
+        return RAID_KEY_ORDER.map((k) => map[k]);
+      }
+
+      function renderRaidCountChips() {
+        const container = document.getElementById('raidCountChips');
+        const breakdown = calcRaidBreakdown(getCurrentVisibleAccounts());
+        const hasAny = breakdown.some((b) => b.total > 0);
+        if (!hasAny) {
+          container.innerHTML = '<span class="text-[11px] text-[#5e6470]">배정된 주간 레이드가 없습니다.</span>';
+          return;
+        }
+
+        const chipsHtml = breakdown.filter((b) => b.total > 0).map((b) => {
+          const theme = RAID_THEME[b.key];
+          const isSelected = state.filterRaidKey === b.key;
+          const isComplete = b.remaining === 0;
+          return `
+            <button type="button"
+              data-action="filter-raid-key"
+              data-raid-key="${b.key}"
+              title="${isSelected ? '클릭하여 레이드 필터 해제' : `${b.name} 배정 캐릭터만 보기`}"
+              style="${isSelected ? `border-color:${theme.color};background-color:${theme.bg};` : ''}"
+              class="inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[11px] transition ${isSelected
+                ? 'font-semibold text-[#f1f3f5]'
+                : 'border-[#252830] bg-[#131519] text-[#aeb4c0] hover:border-[#3c4252] hover:text-[#f1f3f5]'}">
+              <span class="h-2 w-2 rounded-full" style="background-color:${isComplete ? '#5fb882' : theme.color}"></span>
+              <span>${b.name}</span>
+              <span class="tabular-nums ${isComplete ? 'text-[#5fb882]' : 'text-[#8b909a]'}">${b.done}/${b.total}</span>
+              ${isComplete
+                ? '<span class="text-[10px] font-medium text-[#5fb882]">완료</span>'
+                : `<span class="rounded bg-[#1f2229] px-1 text-[10px] font-medium tabular-nums text-[#e8eaed]">${b.remaining}남음</span>`}
+            </button>
+          `;
+        }).join('');
+
+        const clearBtn = state.filterRaidKey !== 'ALL'
+          ? `<button type="button" data-action="filter-raid-key" data-raid-key="ALL" class="ml-1 rounded px-1.5 py-0.5 text-[10px] text-[#8b909a] hover:bg-[#22252d] hover:text-[#f1f3f5]">필터 해제 ×</button>`
+          : '<span class="ml-auto hidden text-[10px] text-[#5e6470] sm:inline">레이드 클릭 시 해당 캐릭터만 필터</span>';
+
+        container.innerHTML = chipsHtml + clearBtn;
       }
 
       function buildRaidOptionsHtml(selectedId, charCP) {
@@ -1133,19 +1372,32 @@
         const raid = slot.raidId ? RAID_MAP[slot.raidId] : null;
         const g = calcSlotGold(slot, ch.isGold);
         const underCP = raid && ch.cp > 0 && ch.cp < raid.minCP;
+        const slotKey = getSlotKey(accId, ch.id, idx);
+        const isInlineEdit = !state.editMode && state.editingSlotKey === slotKey;
 
-        // Edit Mode OR empty slot -> show dropdown cleanly
-        if (state.editMode || !raid) {
+        // Global Edit Mode OR Inline Single-Slot Edit OR empty slot -> show dropdown cleanly
+        if (state.editMode || isInlineEdit || !raid) {
           return `
-            <div class="flex flex-col gap-1.5 rounded border border-[#282c36] bg-[#14161a] p-2">
-              <select
-                data-action="select-raid"
-                data-account-id="${escapeHtml(accId)}"
-                data-char-id="${escapeHtml(ch.id)}"
-                data-slot-idx="${idx}"
-                class="flat-select w-full truncate">
-                ${buildRaidOptionsHtml(slot.raidId, ch.cp)}
-              </select>
+            <div class="flex flex-col gap-1.5 rounded border ${isInlineEdit ? 'border-[#63512b] bg-[#191815]' : 'border-[#282c36] bg-[#14161a]'} p-2">
+              <div class="flex items-center gap-1.5">
+                <select
+                  data-action="select-raid"
+                  data-account-id="${escapeHtml(accId)}"
+                  data-char-id="${escapeHtml(ch.id)}"
+                  data-slot-idx="${idx}"
+                  ${isInlineEdit ? 'data-inline-select="true"' : ''}
+                  class="flat-select min-w-0 flex-1 truncate">
+                  ${buildRaidOptionsHtml(slot.raidId, ch.cp)}
+                </select>
+                ${isInlineEdit ? `
+                  <button type="button"
+                    data-action="close-inline-edit"
+                    title="변경 취소 (ESC)"
+                    class="shrink-0 rounded border border-[#2f3440] bg-[#15171c] px-2 py-1 text-[11px] text-[#9aa0ac] hover:border-[#4c5363] hover:text-[#f1f3f5]">
+                    닫기
+                  </button>
+                ` : ''}
+              </div>
               ${raid ? `
                 <div class="flex items-center justify-between text-[11px] text-[#7c8291]">
                   <span>최소 전투력 ${formatGold(raid.minCP)}+</span>
@@ -1156,7 +1408,9 @@
           `;
         }
 
-        // Default Check Mode -> Entire tile is a big, comfortable clickable checkbox!
+        // Default Check Mode -> Entire tile is a big, comfortable clickable checkbox with left 3px raid color accent!
+        const theme = RAID_THEME[raid.raidKey] || { color: '#6b7280' };
+        const accentColor = slot.done ? '#3d7d57' : theme.color;
         return `
           <div
             role="checkbox"
@@ -1166,7 +1420,8 @@
             data-account-id="${escapeHtml(accId)}"
             data-char-id="${escapeHtml(ch.id)}"
             data-slot-idx="${idx}"
-            class="raid-tile ${slot.done ? 'is-done border-[#2a4235] bg-[#141c17]' : 'border-[#282c36] bg-[#1d2027] hover:border-[#3f4554] hover:bg-[#22262f]'} flex min-h-[54px] cursor-pointer select-none items-center justify-between gap-2.5 rounded-md border px-3 py-2 transition">
+            style="border-left: 3px solid ${accentColor};"
+            class="raid-tile ${slot.done ? 'is-done border-[#2a4235] bg-[#141c17]' : 'border-[#282c36] bg-[#1d2027] hover:border-[#3f4554] hover:bg-[#22262f]'} flex min-h-[54px] cursor-pointer select-none items-center justify-between gap-2 rounded-md border px-3 py-2 transition">
             <div class="flex min-w-0 items-center gap-3">
               <span class="check-indicator">${slot.done ? CHECK_SVG : ''}</span>
               <div class="min-w-0">
@@ -1183,15 +1438,26 @@
               </div>
             </div>
 
-            <button type="button"
-              data-action="toggle-chest"
-              data-account-id="${escapeHtml(accId)}"
-              data-char-id="${escapeHtml(ch.id)}"
-              data-slot-idx="${idx}"
-              title="더보기 비용 차감 (-${formatGold(raid.chest)}G)"
-              class="shrink-0 rounded border px-2 py-1 text-[11px] font-medium leading-none transition ${slot.chest ? 'border-[#6b572d] bg-[#2c2516] text-[#e3c072]' : 'border-[#2f3440] bg-[#15171c] text-[#7c8291] hover:border-[#4c5363] hover:text-[#d5dae3]'}">
-              더보기${slot.chest ? ' ✓' : ''}
-            </button>
+            <div class="flex shrink-0 items-center gap-1">
+              <button type="button"
+                data-action="open-inline-edit"
+                data-account-id="${escapeHtml(accId)}"
+                data-char-id="${escapeHtml(ch.id)}"
+                data-slot-idx="${idx}"
+                title="이 레이드 변경"
+                class="rounded border border-[#2f3440] bg-[#15171c] px-1.5 py-1 text-[11px] font-medium leading-none text-[#7c8291] transition hover:border-[#5a6173] hover:text-[#f1f3f5]">
+                변경
+              </button>
+              <button type="button"
+                data-action="toggle-chest"
+                data-account-id="${escapeHtml(accId)}"
+                data-char-id="${escapeHtml(ch.id)}"
+                data-slot-idx="${idx}"
+                title="더보기 비용 차감 (-${formatGold(raid.chest)}G)"
+                class="rounded border px-2 py-1 text-[11px] font-medium leading-none transition ${slot.chest ? 'border-[#6b572d] bg-[#2c2516] text-[#e3c072]' : 'border-[#2f3440] bg-[#15171c] text-[#7c8291] hover:border-[#4c5363] hover:text-[#d5dae3]'}">
+                더보기${slot.chest ? ' ✓' : ''}
+              </button>
+            </div>
           </div>
         `;
       }
@@ -1309,14 +1575,30 @@
       }
 
       function filterAccountChars(characters, filterServer, onlyUnfinished) {
-        return characters.filter((ch) => {
+        const list = characters.filter((ch) => {
           if (filterServer !== 'ALL' && ch.server !== filterServer) return false;
+          if (state.filterRaidKey !== 'ALL') {
+            const hasRaid = (ch.slots || []).some((s) => s.raidId && RAID_MAP[s.raidId] && RAID_MAP[s.raidId].raidKey === state.filterRaidKey);
+            if (!hasRaid) return false;
+          }
           if (onlyUnfinished) {
             const activeSlots = ch.slots.filter((s) => s.raidId && RAID_MAP[s.raidId]);
             if (activeSlots.length === 0 || activeSlots.every((s) => s.done)) return false;
           }
           return true;
         });
+
+        if (state.sortCompletedBottom) {
+          return list
+            .map((ch, originalIdx) => {
+              const activeSlots = ch.slots.filter((s) => s.raidId && RAID_MAP[s.raidId]);
+              const isAllDone = activeSlots.length > 0 && activeSlots.every((s) => s.done);
+              return { ch, originalIdx, isAllDone };
+            })
+            .sort((a, b) => (Number(a.isAllDone) - Number(b.isAllDone)) || (a.originalIdx - b.originalIdx))
+            .map((item) => item.ch);
+        }
+        return list;
       }
 
       function renderRoster() {
@@ -1345,7 +1627,7 @@
                   data-action="toggle-collapse-acc"
                   data-account-id="${escapeHtml(acc.id)}"
                   title="${acc.collapsed ? '클릭하여 원정대 펼치기' : '클릭하여 원정대 접기'}"
-                  class="flex cursor-pointer select-none flex-wrap items-center justify-between gap-2 bg-[#14171d] px-3.5 py-2.5 text-xs transition hover:bg-[#1a1e26]">
+                  class="flex cursor-pointer select-none flex-wrap items-center justify-between gap-2 border-l-2 ${isComplete ? 'border-l-[#5fb882]' : 'border-l-[#5a6173]'} bg-[#14171d] px-3.5 py-2.5 text-xs transition hover:bg-[#1a1e26]">
                   <div class="flex flex-wrap items-center gap-2">
                     <span class="acc-chevron inline-flex h-4 w-4 items-center justify-center text-[#8b909a]">
                       <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 6 8 10 12 6"/></svg>
@@ -1410,22 +1692,383 @@
         container.innerHTML = filtered.map((ch) => renderCharacterRow(activeAcc, ch)).join('');
       }
 
+      function formatCompactGold(num) {
+        const n = Number(num || 0);
+        if (n >= 10000) return `${(n / 10000).toFixed(n >= 100000 ? 1 : 1).replace(/\.0$/, '')}만`;
+        return formatGold(n);
+      }
+
+      function renderStatsView() {
+        const multiAcc = state.accounts.length > 1;
+        const scopeWrap = document.getElementById('statsScopeToggleWrap');
+        const scopeAllBtn = document.getElementById('statsScopeAllBtn');
+        const scopeSingleBtn = document.getElementById('statsScopeSingleBtn');
+        const scopeDesc = document.getElementById('statsScopeDesc');
+        const activeAcc = getActiveAccount();
+        const useAll = multiAcc && state.statsScope === 'all';
+        const targetAccounts = useAll ? state.accounts : [activeAcc];
+
+        if (multiAcc) {
+          scopeWrap.classList.remove('hidden');
+          scopeWrap.classList.add('flex');
+          scopeAllBtn.className = `rounded border px-2.5 py-1 text-[11px] font-medium transition ${useAll ? 'border-[#63512b] bg-[#2a2417] text-[#e3c072]' : 'border-[#2a2d36] bg-[#14161a] text-[#8b909a] hover:text-[#e8eaed]'}`;
+          scopeSingleBtn.className = `rounded border px-2.5 py-1 text-[11px] font-medium transition ${!useAll ? 'border-[#5a6173] bg-[#252832] text-[#f1f3f5]' : 'border-[#2a2d36] bg-[#14161a] text-[#8b909a] hover:text-[#e8eaed]'}`;
+          scopeSingleBtn.textContent = activeAcc.label;
+          scopeDesc.textContent = useAll
+            ? `등록된 전체 ${state.accounts.length}개 계정 합산 기준의 레이드 잔여 횟수, 골드 비중 및 주간 추이입니다.`
+            : `"${activeAcc.label}" 계정 기준의 레이드 잔여 횟수, 골드 비중 및 주간 추이입니다.`;
+        } else {
+          scopeWrap.classList.add('hidden');
+          scopeWrap.classList.remove('flex');
+          scopeDesc.textContent = '현재 계정의 레이드별 잔여 횟수, 거래·귀속 골드 비중 및 주차별 추이를 한눈에 확인합니다.';
+        }
+
+        // Aggregate stats
+        let earnedTrade = 0;
+        let earnedBound = 0;
+        let plannedTotal = 0;
+        let totalSlots = 0;
+        let doneSlots = 0;
+        let totalChars = 0;
+        let activeChars = 0;
+
+        targetAccounts.forEach((acc) => {
+          const s = calcAccountStats(acc);
+          earnedTrade += s.earnedTrade;
+          earnedBound += s.earnedBound;
+          plannedTotal += s.plannedTotal;
+          totalSlots += s.totalSlots;
+          doneSlots += s.doneSlots;
+          totalChars += acc.characters.length;
+          activeChars += acc.characters.filter((c) => c.slots.some((sl) => sl.raidId && RAID_MAP[sl.raidId])).length;
+        });
+
+        const earnedTotal = earnedTrade + earnedBound;
+        const remainingGold = Math.max(0, plannedTotal - earnedTotal);
+        const remainingSlots = Math.max(0, totalSlots - doneSlots);
+        const slotPct = totalSlots > 0 ? Math.round((doneSlots / totalSlots) * 100) : 0;
+        const goldPct = plannedTotal > 0 ? Math.round((earnedTotal / plannedTotal) * 100) : 0;
+        const tradeShare = earnedTotal > 0 ? Math.round((earnedTrade / earnedTotal) * 100) : 0;
+        const avgPerChar = activeChars > 0 ? Math.round(plannedTotal / activeChars) : 0;
+
+        // 1. Top 4 Mini KPI Cards
+        const ringR = 16;
+        const ringC = 2 * Math.PI * ringR;
+        const ringDash = (slotPct / 100) * ringC;
+        document.getElementById('statsTopCards').innerHTML = `
+          <div class="rounded border border-[#252830] bg-[#181a1f] px-3.5 py-3">
+            <div class="text-[11px] text-[#8b909a]">이번 주 획득 골드</div>
+            <div class="mt-1 text-lg font-bold tabular-nums text-[#5fb882]">${formatGold(earnedTotal)} G</div>
+            <div class="mt-0.5 text-[11px] text-[#7c8291]">거래 비중 <span class="tabular-nums text-[#d9b15f]">${tradeShare}%</span> · 귀속 <span class="tabular-nums text-[#7aa7d9]">${earnedTotal > 0 ? 100 - tradeShare : 0}%</span></div>
+          </div>
+          <div class="rounded border border-[#252830] bg-[#181a1f] px-3.5 py-3">
+            <div class="text-[11px] text-[#8b909a]">남은 예정 골드</div>
+            <div class="mt-1 text-lg font-bold tabular-nums text-[#f1f3f5]">${formatGold(remainingGold)} G</div>
+            <div class="mt-0.5 text-[11px] text-[#7c8291]">남은 레이드 <span class="tabular-nums text-[#cfd4dc]">${remainingSlots}판</span> · 총 예정 ${formatGold(plannedTotal)} G</div>
+          </div>
+          <div class="flex items-center justify-between rounded border border-[#252830] bg-[#181a1f] px-3.5 py-3">
+            <div>
+              <div class="text-[11px] text-[#8b909a]">주간 완료율</div>
+              <div class="mt-1 text-lg font-bold tabular-nums text-[#f1f3f5]">${slotPct}%</div>
+              <div class="mt-0.5 text-[11px] tabular-nums text-[#7c8291]">${doneSlots} / ${totalSlots} 완료</div>
+            </div>
+            <svg width="44" height="44" viewBox="0 0 44 44" class="shrink-0 -rotate-90">
+              <circle cx="22" cy="22" r="${ringR}" fill="none" stroke="#252830" stroke-width="5"></circle>
+              <circle cx="22" cy="22" r="${ringR}" fill="none" stroke="#5fb882" stroke-width="5" stroke-linecap="round"
+                stroke-dasharray="${ringDash.toFixed(1)} ${ringC.toFixed(1)}"></circle>
+            </svg>
+          </div>
+          <div class="rounded border border-[#252830] bg-[#181a1f] px-3.5 py-3">
+            <div class="text-[11px] text-[#8b909a]">캐릭당 평균 주간 골드</div>
+            <div class="mt-1 text-lg font-bold tabular-nums text-[#d9b15f]">${formatGold(avgPerChar)} G</div>
+            <div class="mt-0.5 text-[11px] text-[#7c8291]">배정 ${activeChars}캐릭 (전체 ${totalChars}캐릭)</div>
+          </div>
+        `;
+
+        // 2. Raid Remaining Breakdown Bars
+        const raidBreakdown = calcRaidBreakdown(targetAccounts);
+        document.getElementById('statsRaidBars').innerHTML = raidBreakdown.map((b) => {
+          const theme = RAID_THEME[b.key];
+          const pct = b.total > 0 ? Math.round((b.done / b.total) * 100) : 0;
+          const variants = Object.entries(b.remainingByVariant);
+          return `
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2">
+                  <span class="h-2.5 w-2.5 rounded-sm" style="background-color:${theme.color}"></span>
+                  <span class="font-semibold text-[#f1f3f5]">${b.name}</span>
+                  <span class="tabular-nums text-[11px] ${b.remaining === 0 && b.total > 0 ? 'text-[#5fb882]' : 'text-[#aeb4c0]'}">
+                    ${b.done}/${b.total} (${pct}%)
+                  </span>
+                  ${b.remaining > 0
+                    ? `<span class="rounded bg-[#22252e] px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-[#f1f3f5]">${b.remaining}판 남음</span>`
+                    : (b.total > 0 ? '<span class="rounded bg-[#17281e] px-1.5 py-0.5 text-[10px] font-medium text-[#5fb882]">모두 완료</span>' : '<span class="text-[10px] text-[#5e6470]">미배정</span>')}
+                </div>
+                <div class="text-[11px] tabular-nums text-[#8b909a]">
+                  <strong class="text-[#e8eaed]">${formatGold(b.earnedGold)}</strong> / ${formatGold(b.plannedGold)} G
+                </div>
+              </div>
+              <div class="mt-1.5 h-2.5 w-full overflow-hidden rounded bg-[#22252d]">
+                <div class="h-full rounded transition-all duration-300" style="width:${pct}%;background-color:${b.remaining === 0 && b.total > 0 ? '#5fb882' : theme.color};"></div>
+              </div>
+              ${variants.length > 0 ? `
+                <div class="mt-1.5 flex flex-wrap items-center gap-1">
+                  ${variants.map(([label, cnt]) => `<span class="rounded border border-[#282c36] bg-[#131519] px-1.5 py-0.5 text-[10px] text-[#aeb4c0]">${escapeHtml(label)} <strong class="tabular-nums text-[#f1f3f5]">${cnt}</strong></span>`).join('')}
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+
+        // 3. Trade / Bound / Remaining SVG Donut Chart
+        const dR = 54;
+        const dC = 2 * Math.PI * dR;
+        const tradeLen = plannedTotal > 0 ? (earnedTrade / plannedTotal) * dC : 0;
+        const boundLen = plannedTotal > 0 ? (earnedBound / plannedTotal) * dC : 0;
+        const remLen = plannedTotal > 0 ? Math.max(0, dC - tradeLen - boundLen) : dC;
+        const tradePctAll = plannedTotal > 0 ? Math.round((earnedTrade / plannedTotal) * 100) : 0;
+        const boundPctAll = plannedTotal > 0 ? Math.round((earnedBound / plannedTotal) * 100) : 0;
+        const remPctAll = plannedTotal > 0 ? Math.max(0, 100 - tradePctAll - boundPctAll) : 0;
+
+        document.getElementById('statsGoldDonut').innerHTML = `
+          <div class="relative flex h-[144px] w-[144px] shrink-0 items-center justify-center">
+            <svg width="144" height="144" viewBox="0 0 144 144" class="-rotate-90">
+              <circle cx="72" cy="72" r="${dR}" fill="none" stroke="#252830" stroke-width="16"></circle>
+              ${boundLen > 0 ? `<circle cx="72" cy="72" r="${dR}" fill="none" stroke="#7aa7d9" stroke-width="16" stroke-dasharray="${boundLen.toFixed(2)} ${dC.toFixed(2)}" stroke-dashoffset="${(-tradeLen).toFixed(2)}"></circle>` : ''}
+              ${tradeLen > 0 ? `<circle cx="72" cy="72" r="${dR}" fill="none" stroke="#d9b15f" stroke-width="16" stroke-dasharray="${tradeLen.toFixed(2)} ${dC.toFixed(2)}" stroke-dashoffset="0"></circle>` : ''}
+            </svg>
+            <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+              <span class="text-[10px] text-[#8b909a]">골드 달성</span>
+              <strong class="text-base font-bold tabular-nums text-[#f1f3f5]">${goldPct}%</strong>
+              <span class="text-[10px] tabular-nums text-[#5fb882]">${formatCompactGold(earnedTotal)}G</span>
+            </div>
+          </div>
+
+          <div class="w-full max-w-[210px] space-y-2 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="inline-flex items-center gap-1.5 text-[#cfd4dc]"><span class="h-2.5 w-2.5 rounded-sm bg-[#d9b15f]"></span>획득 거래</span>
+              <span class="tabular-nums font-medium text-[#d9b15f]">${formatGold(earnedTrade)} G <span class="text-[10px] text-[#7c8291]">(${tradePctAll}%)</span></span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="inline-flex items-center gap-1.5 text-[#cfd4dc]"><span class="h-2.5 w-2.5 rounded-sm bg-[#7aa7d9]"></span>획득 귀속</span>
+              <span class="tabular-nums font-medium text-[#7aa7d9]">${formatGold(earnedBound)} G <span class="text-[10px] text-[#7c8291]">(${boundPctAll}%)</span></span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="inline-flex items-center gap-1.5 text-[#8b909a]"><span class="h-2.5 w-2.5 rounded-sm bg-[#2c303a]"></span>미획득 잔여</span>
+              <span class="tabular-nums text-[#aeb4c0]">${formatGold(remainingGold)} G <span class="text-[10px] text-[#7c8291]">(${remPctAll}%)</span></span>
+            </div>
+            <div class="border-t border-[#252830] pt-1.5 flex items-center justify-between text-[11px]">
+              <span class="text-[#7c8291]">주간 총 예정</span>
+              <strong class="tabular-nums text-[#f1f3f5]">${formatGold(plannedTotal)} G</strong>
+            </div>
+          </div>
+        `;
+
+        // 4. Account Comparison Bars (when multi-account & scope=all) + Character Contribution Bars
+        const accBarsEl = document.getElementById('statsAccountBars');
+        const charBarsEl = document.getElementById('statsCharBars');
+        const contribTitle = document.getElementById('statsContribTitle');
+
+        if (useAll && state.accounts.length > 1) {
+          contribTitle.textContent = '계정별 · 캐릭터별 주간 골드 기여도';
+          const accItems = state.accounts.map((acc) => ({ acc, st: calcAccountStats(acc) }));
+          const maxAccPlanned = Math.max(1, ...accItems.map((x) => x.st.plannedTotal));
+          accBarsEl.classList.remove('hidden');
+          accBarsEl.innerHTML = `<div class="mb-1 text-[11px] font-medium text-[#9aa0ac]">계정별 비교</div>` +
+            accItems.map(({ acc, st }) => {
+              const tW = (st.earnedTrade / maxAccPlanned) * 100;
+              const bW = (st.earnedBound / maxAccPlanned) * 100;
+              const rW = (Math.max(0, st.plannedTotal - st.earnedTotal) / maxAccPlanned) * 100;
+              const p = st.totalSlots > 0 ? Math.round((st.doneSlots / st.totalSlots) * 100) : 0;
+              return `
+                <div class="grid grid-cols-12 items-center gap-2 text-xs">
+                  <div class="col-span-4 truncate sm:col-span-3">
+                    <span class="font-medium text-[#f1f3f5]">${escapeHtml(acc.label)}</span>
+                    <span class="ml-1 text-[10px] tabular-nums text-[#7c8291]">${st.doneSlots}/${st.totalSlots} (${p}%)</span>
+                  </div>
+                  <div class="col-span-5 sm:col-span-6">
+                    <div class="flex h-3 w-full overflow-hidden rounded bg-[#14161a]">
+                      <div class="h-full bg-[#d9b15f]" style="width:${tW.toFixed(1)}%"></div>
+                      <div class="h-full bg-[#7aa7d9]" style="width:${bW.toFixed(1)}%"></div>
+                      <div class="h-full bg-[#2c303a]" style="width:${rW.toFixed(1)}%"></div>
+                    </div>
+                  </div>
+                  <div class="col-span-3 text-right text-[11px] tabular-nums">
+                    <strong class="text-[#e8eaed]">${formatGold(st.earnedTotal)}</strong>
+                    <span class="text-[#6c7280]"> / ${formatGold(st.plannedTotal)} G</span>
+                  </div>
+                </div>
+              `;
+            }).join('');
+        } else {
+          contribTitle.textContent = '캐릭터별 주간 골드 기여도';
+          accBarsEl.classList.add('hidden');
+          accBarsEl.innerHTML = '';
+        }
+
+        const charEntries = [];
+        targetAccounts.forEach((acc) => {
+          acc.characters.forEach((ch) => {
+            let cTrade = 0;
+            let cBound = 0;
+            let cPlanned = 0;
+            let cDone = 0;
+            let cTotal = 0;
+            ch.slots.forEach((sl) => {
+              if (!sl.raidId || !RAID_MAP[sl.raidId]) return;
+              const g = calcSlotGold(sl, ch.isGold);
+              cTotal++;
+              cPlanned += g.total;
+              if (sl.done) {
+                cDone++;
+                cTrade += g.tradeable;
+                cBound += g.bound;
+              }
+            });
+            if (cPlanned > 0 || cTotal > 0) {
+              charEntries.push({
+                accLabel: acc.label,
+                name: ch.name,
+                cls: ch.cls,
+                isGold: ch.isGold,
+                trade: cTrade,
+                bound: cBound,
+                earned: cTrade + cBound,
+                planned: cPlanned,
+                done: cDone,
+                total: cTotal
+              });
+            }
+          });
+        });
+
+        charEntries.sort((a, b) => b.planned - a.planned || b.earned - a.earned);
+        const topChars = charEntries.slice(0, 18);
+        const maxCharPlanned = Math.max(1, ...topChars.map((c) => c.planned));
+
+        if (topChars.length === 0) {
+          charBarsEl.innerHTML = '<div class="py-4 text-center text-xs text-[#6c7280]">표시할 캐릭터 골드 데이터가 없습니다.</div>';
+        } else {
+          charBarsEl.innerHTML = topChars.map((c) => {
+            const tW = (c.trade / maxCharPlanned) * 100;
+            const bW = (c.bound / maxCharPlanned) * 100;
+            const rW = (Math.max(0, c.planned - c.earned) / maxCharPlanned) * 100;
+            const isAllDone = c.total > 0 && c.done === c.total;
+            return `
+              <div class="grid grid-cols-12 items-center gap-2 text-xs">
+                <div class="col-span-4 flex min-w-0 items-center gap-1.5 sm:col-span-3">
+                  <span class="shrink-0 rounded border px-1 py-0.5 text-[9px] leading-none ${c.isGold ? 'border-[#63512b] bg-[#2a2417] text-[#d9b15f]' : 'border-[#2b3c52] bg-[#161e29] text-[#7aa7d9]'}">${c.isGold ? '골드' : '귀속'}</span>
+                  <span class="truncate ${isAllDone ? 'text-[#8ba695]' : 'text-[#e8eaed]'}">${escapeHtml(c.name)}</span>
+                  ${useAll ? `<span class="hidden shrink-0 text-[10px] text-[#5e6470] md:inline">(${escapeHtml(c.accLabel)})</span>` : ''}
+                </div>
+                <div class="col-span-5 sm:col-span-6">
+                  <div class="flex h-2.5 w-full overflow-hidden rounded bg-[#14161a]">
+                    <div class="h-full bg-[#d9b15f] transition-all duration-300" style="width:${tW.toFixed(1)}%"></div>
+                    <div class="h-full bg-[#7aa7d9] transition-all duration-300" style="width:${bW.toFixed(1)}%"></div>
+                    <div class="h-full bg-[#2c303a] transition-all duration-300" style="width:${rW.toFixed(1)}%"></div>
+                  </div>
+                </div>
+                <div class="col-span-3 text-right text-[11px] tabular-nums">
+                  <strong class="${isAllDone ? 'text-[#5fb882]' : 'text-[#e8eaed]'}">${formatGold(c.earned)}</strong>
+                  <span class="text-[#6c7280]"> / ${formatGold(c.planned)} G</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // 5. Weekly Trend SVG Stacked Bar Chart (last 8 weeks + current live week)
+        const historyMap = new Map();
+        (state.weeklyHistory || []).forEach((h) => {
+          if (h && h.weekKey) historyMap.set(h.weekKey, h);
+        });
+        // Current live week (across all real accounts if present)
+        let curT = 0, curB = 0, curP = 0;
+        const liveAccs = state.accounts.some((a) => !a.isDemo)
+          ? state.accounts.filter((a) => !a.isDemo)
+          : state.accounts;
+        liveAccs.forEach((acc) => {
+          const s = calcAccountStats(acc);
+          curT += s.earnedTrade;
+          curB += s.earnedBound;
+          curP += s.plannedTotal;
+        });
+        historyMap.set(state.weekKey, {
+          weekKey: state.weekKey,
+          earnedTrade: curT,
+          earnedBound: curB,
+          earnedTotal: curT + curB,
+          plannedTotal: curP,
+          isCurrent: true
+        });
+
+        const points = Array.from(historyMap.values())
+          .sort((a, b) => String(a.weekKey).localeCompare(String(b.weekKey)))
+          .slice(-8);
+
+        const maxTrend = Math.max(10000, ...points.map((p) => Math.max(p.earnedTotal || 0, p.plannedTotal || 0)));
+        const chartH = 140;
+        const chartTop = 22;
+        const chartBottom = 26;
+        const plotH = chartH - chartTop - chartBottom;
+        const colW = 76;
+        const svgW = Math.max(320, points.length * colW + 24);
+
+        const barsSvg = points.map((pt, i) => {
+          const xCenter = 12 + i * colW + colW / 2;
+          const barW = 28;
+          const x = xCenter - barW / 2;
+          const totalH = Math.round(((pt.earnedTotal || 0) / maxTrend) * plotH);
+          const tradeH = Math.round(((pt.earnedTrade || 0) / maxTrend) * plotH);
+          const boundH = Math.max(0, totalH - tradeH);
+          const plannedH = Math.round(((pt.plannedTotal || 0) / maxTrend) * plotH);
+          const baseY = chartTop + plotH;
+          const labelDate = pt.isCurrent ? '이번 주' : String(pt.weekKey || '').slice(5).replace('-', '/');
+
+          return `
+            <g>
+              ${pt.isCurrent && plannedH > totalH ? `<rect x="${x}" y="${baseY - plannedH}" width="${barW}" height="${plannedH}" rx="3" fill="#23262f" stroke="#343946" stroke-dasharray="2 2"></rect>` : ''}
+              ${boundH > 0 ? `<rect x="${x}" y="${baseY - totalH}" width="${barW}" height="${boundH}" rx="2" fill="#7aa7d9"></rect>` : ''}
+              ${tradeH > 0 ? `<rect x="${x}" y="${baseY - tradeH}" width="${barW}" height="${tradeH}" rx="2" fill="#d9b15f"></rect>` : ''}
+              <text x="${xCenter}" y="${baseY - Math.max(totalH, pt.isCurrent ? plannedH : 0) - 6}" text-anchor="middle" fill="${pt.isCurrent ? '#5fb882' : '#cfd4dc'}" font-size="10" font-weight="600">${formatCompactGold(pt.earnedTotal)}G</text>
+              <text x="${xCenter}" y="${chartH - 8}" text-anchor="middle" fill="${pt.isCurrent ? '#e3c072' : '#8b909a'}" font-size="10" font-weight="${pt.isCurrent ? '600' : '400'}">${escapeHtml(labelDate)}</text>
+            </g>
+          `;
+        }).join('');
+
+        document.getElementById('statsWeeklyTrend').innerHTML = `
+          <div class="overflow-x-auto">
+            <svg width="${svgW}" height="${chartH}" viewBox="0 0 ${svgW} ${chartH}" class="mx-auto block">
+              <line x1="8" y1="${chartTop + plotH}" x2="${svgW - 8}" y2="${chartTop + plotH}" stroke="#2a2d36" stroke-width="1"></line>
+              <line x1="8" y1="${chartTop + plotH / 2}" x2="${svgW - 8}" y2="${chartTop + plotH / 2}" stroke="#20232b" stroke-width="1" stroke-dasharray="3 3"></line>
+              ${barsSvg}
+            </svg>
+          </div>
+          ${points.length === 1 ? '<p class="mt-2 text-center text-[11px] text-[#6c7280]">첫 주차 사용 중입니다. 다음 주 수요일 초기화부터 이전 주차 획득 골드가 막대로 자동 누적됩니다.</p>' : ''}
+        `;
+      }
+
       function renderTabs() {
         const chkView = document.getElementById('checklistView');
+        const statsView = document.getElementById('statsView');
         const tblView = document.getElementById('rewardTableView');
         const tabChk = document.getElementById('tabChecklist');
+        const tabStats = document.getElementById('tabStats');
         const tabTbl = document.getElementById('tabRewardTable');
 
-        if (state.activeTab === 'checklist') {
-          chkView.classList.remove('hidden');
-          tblView.classList.add('hidden');
-          tabChk.className = 'rounded px-2.5 py-1 font-semibold text-[#f1f3f5] bg-[#252830]';
-          tabTbl.className = 'rounded px-2.5 py-1 text-[#8b909a] hover:text-[#e8eaed]';
-        } else {
-          chkView.classList.add('hidden');
-          tblView.classList.remove('hidden');
-          tabTbl.className = 'rounded px-2.5 py-1 font-semibold text-[#f1f3f5] bg-[#252830]';
-          tabChk.className = 'rounded px-2.5 py-1 text-[#8b909a] hover:text-[#e8eaed]';
+        const activeCls = 'rounded px-2.5 py-1 font-semibold text-[#f1f3f5] bg-[#252830]';
+        const idleCls = 'rounded px-2.5 py-1 text-[#8b909a] hover:text-[#e8eaed]';
+
+        chkView.classList.toggle('hidden', state.activeTab !== 'checklist');
+        statsView.classList.toggle('hidden', state.activeTab !== 'stats');
+        tblView.classList.toggle('hidden', state.activeTab !== 'rewards');
+
+        tabChk.className = state.activeTab === 'checklist' ? activeCls : idleCls;
+        tabStats.className = state.activeTab === 'stats' ? activeCls : idleCls;
+        tabTbl.className = state.activeTab === 'rewards' ? activeCls : idleCls;
+
+        if (state.activeTab === 'stats') {
+          renderStatsView();
         }
       }
 
@@ -1452,6 +2095,7 @@
         renderKpis();
         renderRoster();
         document.getElementById('onlyUnfinishedChk').checked = isAllView() ? state.allOnlyUnfinished : activeAcc.onlyUnfinished;
+        document.getElementById('sortCompletedBottomChk').checked = state.sortCompletedBottom;
         document.getElementById('repCharInput').value = activeAcc.repCharName || '';
       }
 
@@ -1460,6 +2104,7 @@
         state.activeAccountId = accountId;
         state.viewMode = 'single';
         state.editMode = false;
+        state.editingSlotKey = null;
         saveState();
         document.getElementById('apiStatusText').textContent = '';
         renderAll();
@@ -1469,6 +2114,7 @@
         if (state.accounts.length <= 1) return;
         state.viewMode = 'all';
         state.editMode = false;
+        state.editingSlotKey = null;
         saveState();
         renderAll();
       }
@@ -1479,9 +2125,39 @@
         renderTabs();
       });
 
+      document.getElementById('tabStats').addEventListener('click', () => {
+        state.activeTab = 'stats';
+        renderTabs();
+      });
+
       document.getElementById('tabRewardTable').addEventListener('click', () => {
         state.activeTab = 'rewards';
         renderTabs();
+      });
+
+      document.getElementById('statsScopeAllBtn').addEventListener('click', () => {
+        state.statsScope = 'all';
+        renderStatsView();
+      });
+
+      document.getElementById('statsScopeSingleBtn').addEventListener('click', () => {
+        state.statsScope = 'single';
+        renderStatsView();
+      });
+
+      document.getElementById('raidCountChips').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action="filter-raid-key"]');
+        if (!btn) return;
+        const key = btn.dataset.raidKey;
+        state.filterRaidKey = (key === 'ALL' || state.filterRaidKey === key) ? 'ALL' : key;
+        renderRaidCountChips();
+        renderRoster();
+      });
+
+      document.getElementById('sortCompletedBottomChk').addEventListener('change', (e) => {
+        state.sortCompletedBottom = e.target.checked;
+        saveState();
+        renderRoster();
       });
 
       document.getElementById('toggleApiPanelBtn').addEventListener('click', () => {
@@ -1492,6 +2168,7 @@
 
       document.getElementById('toggleEditModeBtn').addEventListener('click', () => {
         state.editMode = !state.editMode;
+        state.editingSlotKey = null;
         renderEditModeBtn();
         renderRoster();
       });
@@ -1741,10 +2418,14 @@
 
         if (action === 'select-raid') {
           const idx = Number(target.dataset.slotIdx);
+          const slotKey = getSlotKey(targetAcc.id, ch.id, idx);
           ch.slots[idx].raidId = target.value;
           if (!target.value) {
             ch.slots[idx].done = false;
             ch.slots[idx].chest = false;
+          }
+          if (state.editingSlotKey === slotKey) {
+            state.editingSlotKey = null;
           }
           saveState();
           renderAccountBar();
@@ -1781,6 +2462,18 @@
 
           if (action === 'focus-account') {
             switchAccount(btn.dataset.accountId);
+            return;
+          }
+          if (action === 'open-inline-edit') {
+            state.editingSlotKey = getSlotKey(btn.dataset.accountId, btn.dataset.charId, btn.dataset.slotIdx);
+            renderRoster();
+            const sel = rosterEl.querySelector('select[data-inline-select="true"]');
+            if (sel) sel.focus();
+            return;
+          }
+          if (action === 'close-inline-edit') {
+            state.editingSlotKey = null;
+            renderRoster();
             return;
           }
 
@@ -1855,8 +2548,14 @@
         }
       });
 
-      // Keyboard Space/Enter support for accordion headers and raid tiles
+      // Keyboard Space/Enter/Escape support for accordion headers, inline edit, and raid tiles
       rosterEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && state.editingSlotKey) {
+          e.preventDefault();
+          state.editingSlotKey = null;
+          renderRoster();
+          return;
+        }
         if (e.key !== ' ' && e.key !== 'Enter') return;
         const accHeader = e.target.closest('[data-action="toggle-collapse-acc"]');
         if (accHeader && e.target.tagName !== 'BUTTON') {
@@ -1994,6 +2693,7 @@
             version: 2,
             weekKey: state.weekKey,
             activeAccountId: state.activeAccountId,
+            weeklyHistory: state.weeklyHistory,
             accounts: state.accounts
           }, null, 2);
           jsonTextarea.readOnly = true;
@@ -2044,6 +2744,7 @@
                 ? parsed.activeAccountId
                 : state.accounts[0].id;
               if (parsed.weekKey) state.weekKey = parsed.weekKey;
+              if (Array.isArray(parsed.weeklyHistory)) state.weeklyHistory = parsed.weeklyHistory.slice(-12);
               saveState();
               closeJsonModal();
               renderAll();
