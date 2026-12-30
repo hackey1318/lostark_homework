@@ -113,6 +113,26 @@
     input[type="number"] {
       -moz-appearance: textfield;
     }
+    /* Smooth accordion for multi-account roster sections */
+    .acc-body-wrap {
+      display: grid;
+      grid-template-rows: 1fr;
+      transition: grid-template-rows 0.2s ease, opacity 0.18s ease;
+      opacity: 1;
+    }
+    .acc-section.is-collapsed .acc-body-wrap {
+      grid-template-rows: 0fr;
+      opacity: 0;
+    }
+    .acc-body-inner {
+      overflow: hidden;
+    }
+    .acc-chevron {
+      transition: transform 0.2s ease;
+    }
+    .acc-section.is-collapsed .acc-chevron {
+      transform: rotate(-90deg);
+    }
   </style>
 </head>
 <body class="min-h-screen text-[13px] antialiased">
@@ -166,7 +186,10 @@
             <span>이 브라우저에 API 키 저장 (모든 계정 공용)</span>
           </label>
           <span class="text-[#5e6470]">·</span>
-          <span>대상 계정: <strong id="apiTargetAccountLabel" class="font-medium text-[#cfd4dc]">계정 1</strong></span>
+          <label class="inline-flex items-center gap-1.5">
+            <span>대상 계정:</span>
+            <select id="apiTargetAccountSelect" class="rounded border border-[#2d313b] bg-[#111215] px-1.5 py-0.5 text-[11px] font-medium text-[#cfd4dc] focus:border-[#5b6170] focus:outline-none"></select>
+          </label>
         </div>
         <span id="apiStatusText" class="text-[#8b909a]"></span>
       </div>
@@ -193,6 +216,7 @@
             <span id="allAccProgress" class="tabular-nums text-[#aeb4c0]">0/0</span>
           </div>
           <div class="flex items-center gap-1">
+            <button id="toggleAllCollapseBtn" type="button" class="hidden rounded border border-[#2a2d36] bg-[#14161a] px-2.5 py-1 text-[11px] text-[#aeb4c0] hover:bg-[#22252d] hover:text-[#f1f3f5]">모두 접기</button>
             <button id="renameAccountBtn" type="button" class="rounded border border-[#2a2d36] bg-[#14161a] px-2 py-1 text-[11px] text-[#9aa0ac] hover:bg-[#22252d] hover:text-[#e8eaed]">이름 변경</button>
             <button id="deleteAccountBtn" type="button" class="hidden rounded border border-[#3a2628] bg-[#1a1415] px-2 py-1 text-[11px] text-[#d96b6b] hover:bg-[#2b1d1f]">계정 삭제</button>
           </div>
@@ -226,7 +250,7 @@
           <div class="h-3.5 w-px bg-[#2a2d36]"></div>
           <div class="flex items-center gap-1">
             <span class="text-[#8b909a]">골드 지정</span>
-            <strong id="kpiGoldChars" class="tabular-nums text-[#d9b15f]">0</strong><span class="text-[#7c8291]">/6</span>
+            <strong id="kpiGoldChars" class="tabular-nums text-[#d9b15f]">0</strong><span id="kpiGoldLimit" class="text-[#7c8291]">/6</span>
           </div>
         </div>
       </section>
@@ -538,6 +562,7 @@
           repCharName: String(options.repCharName || ''),
           filterServer: String(options.filterServer || 'ALL'),
           onlyUnfinished: Boolean(options.onlyUnfinished),
+          collapsed: Boolean(options.collapsed),
           characters: Array.isArray(options.characters) ? options.characters : []
         };
       }
@@ -593,6 +618,7 @@
             repCharName: raw.repCharName || '',
             filterServer: raw.filterServer || 'ALL',
             onlyUnfinished: Boolean(raw.onlyUnfinished),
+            collapsed: Boolean(raw.collapsed),
             characters: chars
           }
         );
@@ -615,6 +641,9 @@
         editMode: false,
         activeTab: 'checklist',
         apiPanelOpen: true,
+        viewMode: 'single',
+        allFilterServer: 'ALL',
+        allOnlyUnfinished: false,
         activeAccountId: 'acc_1',
         accounts: [
           createAccountObj('acc_1', '계정 1', {
@@ -623,6 +652,14 @@
           })
         ]
       };
+
+      function isAllView() {
+        return state.viewMode === 'all' && state.accounts.length > 1;
+      }
+
+      function getAccountById(accountId) {
+        return state.accounts.find((a) => a.id === accountId) || getActiveAccount();
+      }
 
       function getActiveAccount() {
         let acc = state.accounts.find((a) => a.id === state.activeAccountId);
@@ -683,6 +720,9 @@
               state.activeAccountId = state.accounts.some((a) => a.id === parsed.activeAccountId)
                 ? parsed.activeAccountId
                 : state.accounts[0].id;
+              state.viewMode = (parsed.viewMode === 'all' && state.accounts.length > 1) ? 'all' : 'single';
+              state.allFilterServer = parsed.allFilterServer || 'ALL';
+              state.allOnlyUnfinished = Boolean(parsed.allOnlyUnfinished);
             } else if (parsed && Array.isArray(parsed.characters)) {
               // Migrate legacy v1 single-account state seamlessly
               state.version = 2;
@@ -727,6 +767,9 @@
           version: 2,
           weekKey: state.weekKey,
           apiPanelOpen: state.apiPanelOpen,
+          viewMode: state.viewMode,
+          allFilterServer: state.allFilterServer,
+          allOnlyUnfinished: state.allOnlyUnfinished,
           activeAccountId: state.activeAccountId,
           accounts: state.accounts
         }));
@@ -900,28 +943,62 @@
         }).join('');
       }
 
+      function updateToggleAllCollapseBtn() {
+        const btn = document.getElementById('toggleAllCollapseBtn');
+        if (!isAllView()) {
+          btn.classList.add('hidden');
+          return;
+        }
+        btn.classList.remove('hidden');
+        const allCollapsed = state.accounts.length > 0 && state.accounts.every((a) => a.collapsed);
+        btn.textContent = allCollapsed ? '모두 펼치기' : '모두 접기';
+      }
+
       function renderAccountBar() {
         const activeAcc = getActiveAccount();
+        const allView = isAllView();
         const tabsEl = document.getElementById('accountTabsContainer');
+        const renameBtn = document.getElementById('renameAccountBtn');
         const deleteBtn = document.getElementById('deleteAccountBtn');
         const summaryEl = document.getElementById('allAccountsSummary');
-        const apiTargetLabel = document.getElementById('apiTargetAccountLabel');
+        const apiTargetSelect = document.getElementById('apiTargetAccountSelect');
 
-        apiTargetLabel.textContent = activeAcc.label;
+        apiTargetSelect.innerHTML = state.accounts.map((acc) =>
+          `<option value="${escapeHtml(acc.id)}" ${acc.id === activeAcc.id ? 'selected' : ''}>${escapeHtml(acc.label)}</option>`
+        ).join('');
 
         let allEarned = 0;
         let allPlanned = 0;
         let allDone = 0;
         let allTotal = 0;
 
-        tabsEl.innerHTML = state.accounts.map((acc) => {
+        const accountStats = state.accounts.map((acc) => {
           const st = calcAccountStats(acc);
           allEarned += st.earnedTotal;
           allPlanned += st.plannedTotal;
           allDone += st.doneSlots;
           allTotal += st.totalSlots;
+          return { acc, st };
+        });
 
-          const isActive = acc.id === activeAcc.id;
+        let tabsHtml = '';
+        if (state.accounts.length > 1) {
+          const allDoneComplete = allTotal > 0 && allDone === allTotal;
+          tabsHtml += `
+            <button type="button"
+              data-action="switch-all-view"
+              class="inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-xs transition ${allView
+                ? 'border-[#63512b] bg-[#2a2417] font-semibold text-[#e3c072]'
+                : 'border-[#252830] bg-[#14161a] text-[#9aa0ac] hover:border-[#363b47] hover:text-[#e8eaed]'}">
+              <span>한눈에 보기</span>
+              <span class="text-[10px] tabular-nums ${allDoneComplete ? 'text-[#5fb882]' : (allView ? 'text-[#c9a85d]' : 'text-[#6c7280]')}">${allDone}/${allTotal}</span>
+            </button>
+            <span class="mx-0.5 h-3.5 w-px bg-[#2a2d36]"></span>
+          `;
+        }
+
+        tabsHtml += accountStats.map(({ acc, st }) => {
+          const isActive = !allView && acc.id === activeAcc.id;
           const isComplete = st.totalSlots > 0 && st.doneSlots === st.totalSlots;
           const badgeClass = isComplete
             ? 'text-[#5fb882]'
@@ -940,34 +1017,80 @@
           `;
         }).join('');
 
-        if (state.accounts.length > 1) {
-          deleteBtn.classList.remove('hidden');
-          summaryEl.classList.remove('hidden');
-          summaryEl.classList.add('inline-flex');
-          document.getElementById('allAccEarnedTotal').textContent = `${formatGold(allEarned)} G`;
-          document.getElementById('allAccPlannedTotal').textContent = `${formatGold(allPlanned)} G`;
-          document.getElementById('allAccProgress').textContent = `${allDone}/${allTotal}`;
-        } else {
+        tabsEl.innerHTML = tabsHtml;
+
+        if (allView) {
+          renameBtn.classList.add('hidden');
           deleteBtn.classList.add('hidden');
           summaryEl.classList.add('hidden');
           summaryEl.classList.remove('inline-flex');
+        } else {
+          renameBtn.classList.remove('hidden');
+          if (state.accounts.length > 1) {
+            deleteBtn.classList.remove('hidden');
+            summaryEl.classList.remove('hidden');
+            summaryEl.classList.add('inline-flex');
+            document.getElementById('allAccEarnedTotal').textContent = `${formatGold(allEarned)} G`;
+            document.getElementById('allAccPlannedTotal').textContent = `${formatGold(allPlanned)} G`;
+            document.getElementById('allAccProgress').textContent = `${allDone}/${allTotal}`;
+          } else {
+            deleteBtn.classList.add('hidden');
+            summaryEl.classList.add('hidden');
+            summaryEl.classList.remove('inline-flex');
+          }
         }
+        updateToggleAllCollapseBtn();
       }
 
       function renderServerFilter() {
-        const activeAcc = getActiveAccount();
         const select = document.getElementById('filterServerSelect');
-        const servers = Array.from(new Set(activeAcc.characters.map((c) => c.server).filter(Boolean)));
-        if (activeAcc.filterServer !== 'ALL' && !servers.includes(activeAcc.filterServer)) {
-          activeAcc.filterServer = 'ALL';
+        if (isAllView()) {
+          const servers = Array.from(new Set(
+            state.accounts.flatMap((acc) => acc.characters.map((c) => c.server)).filter(Boolean)
+          ));
+          if (state.allFilterServer !== 'ALL' && !servers.includes(state.allFilterServer)) {
+            state.allFilterServer = 'ALL';
+          }
+          select.innerHTML = '<option value="ALL">전체 서버</option>' +
+            servers.map((s) => `<option value="${escapeHtml(s)}" ${s === state.allFilterServer ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('');
+        } else {
+          const activeAcc = getActiveAccount();
+          const servers = Array.from(new Set(activeAcc.characters.map((c) => c.server).filter(Boolean)));
+          if (activeAcc.filterServer !== 'ALL' && !servers.includes(activeAcc.filterServer)) {
+            activeAcc.filterServer = 'ALL';
+          }
+          select.innerHTML = '<option value="ALL">전체 서버</option>' +
+            servers.map((s) => `<option value="${escapeHtml(s)}" ${s === activeAcc.filterServer ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('');
         }
-        select.innerHTML = '<option value="ALL">전체 서버</option>' +
-          servers.map((s) => `<option value="${escapeHtml(s)}" ${s === activeAcc.filterServer ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('');
       }
 
       function renderKpis() {
-        const activeAcc = getActiveAccount();
-        const st = calcAccountStats(activeAcc);
+        const allView = isAllView();
+        let st;
+        let goldLimit;
+        let showDemo;
+
+        if (allView) {
+          st = { earnedTrade: 0, earnedBound: 0, earnedTotal: 0, plannedTotal: 0, totalSlots: 0, doneSlots: 0, goldCharCount: 0 };
+          state.accounts.forEach((acc) => {
+            const s = calcAccountStats(acc);
+            st.earnedTrade += s.earnedTrade;
+            st.earnedBound += s.earnedBound;
+            st.earnedTotal += s.earnedTotal;
+            st.plannedTotal += s.plannedTotal;
+            st.totalSlots += s.totalSlots;
+            st.doneSlots += s.doneSlots;
+            st.goldCharCount += s.goldCharCount;
+          });
+          goldLimit = state.accounts.length * MAX_GOLD_CHARS;
+          showDemo = state.accounts.every((a) => a.isDemo);
+        } else {
+          const activeAcc = getActiveAccount();
+          st = calcAccountStats(activeAcc);
+          goldLimit = MAX_GOLD_CHARS;
+          showDemo = activeAcc.isDemo;
+        }
+
         const remaining = Math.max(0, st.plannedTotal - st.earnedTotal);
         const pct = st.totalSlots > 0 ? Math.round((st.doneSlots / st.totalSlots) * 100) : 0;
 
@@ -980,9 +1103,10 @@
         document.getElementById('kpiProgressPct').textContent = `(${pct}%)`;
         document.getElementById('kpiProgressBar').style.width = `${pct}%`;
         document.getElementById('kpiGoldChars').textContent = String(st.goldCharCount);
+        document.getElementById('kpiGoldLimit').textContent = `/${goldLimit}`;
 
         const demoBadge = document.getElementById('demoBadge');
-        if (activeAcc.isDemo) demoBadge.classList.remove('hidden');
+        if (showDemo) demoBadge.classList.remove('hidden');
         else demoBadge.classList.add('hidden');
       }
 
@@ -1005,7 +1129,7 @@
         return html;
       }
 
-      function renderSlotCell(ch, slot, idx) {
+      function renderSlotCell(accId, ch, slot, idx) {
         const raid = slot.raidId ? RAID_MAP[slot.raidId] : null;
         const g = calcSlotGold(slot, ch.isGold);
         const underCP = raid && ch.cp > 0 && ch.cp < raid.minCP;
@@ -1016,6 +1140,7 @@
             <div class="flex flex-col gap-1.5 rounded border border-[#282c36] bg-[#14161a] p-2">
               <select
                 data-action="select-raid"
+                data-account-id="${escapeHtml(accId)}"
                 data-char-id="${escapeHtml(ch.id)}"
                 data-slot-idx="${idx}"
                 class="flat-select w-full truncate">
@@ -1038,6 +1163,7 @@
             aria-checked="${slot.done ? 'true' : 'false'}"
             tabindex="0"
             data-action="toggle-done-tile"
+            data-account-id="${escapeHtml(accId)}"
             data-char-id="${escapeHtml(ch.id)}"
             data-slot-idx="${idx}"
             class="raid-tile ${slot.done ? 'is-done border-[#2a4235] bg-[#141c17]' : 'border-[#282c36] bg-[#1d2027] hover:border-[#3f4554] hover:bg-[#22262f]'} flex min-h-[54px] cursor-pointer select-none items-center justify-between gap-2.5 rounded-md border px-3 py-2 transition">
@@ -1059,6 +1185,7 @@
 
             <button type="button"
               data-action="toggle-chest"
+              data-account-id="${escapeHtml(accId)}"
               data-char-id="${escapeHtml(ch.id)}"
               data-slot-idx="${idx}"
               title="더보기 비용 차감 (-${formatGold(raid.chest)}G)"
@@ -1080,19 +1207,198 @@
         }
       }
 
-      function renderRoster() {
-        const activeAcc = getActiveAccount();
-        const container = document.getElementById('rosterContainer');
-        const emptyState = document.getElementById('emptyState');
+      function renderCharacterRow(acc, ch) {
+        const activeSlots = ch.slots.filter((s) => s.raidId && RAID_MAP[s.raidId]);
+        const doneCount = activeSlots.filter((s) => s.done).length;
+        const isAllDone = activeSlots.length > 0 && doneCount === activeSlots.length;
+        const isPartial = doneCount > 0 && doneCount < activeSlots.length;
+        const keys = activeSlots.map((s) => RAID_MAP[s.raidId].raidKey);
+        const hasDupRaid = keys.length === 2 && keys[0] === keys[1];
 
-        const filtered = activeAcc.characters.filter((ch) => {
-          if (activeAcc.filterServer !== 'ALL' && ch.server !== activeAcc.filterServer) return false;
-          if (activeAcc.onlyUnfinished) {
+        let charPlanned = 0;
+        let charEarned = 0;
+        ch.slots.forEach((s) => {
+          const g = calcSlotGold(s, ch.isGold);
+          charPlanned += g.total;
+          if (s.done) charEarned += g.total;
+        });
+
+        return `
+          <div class="grid grid-cols-1 items-center gap-2.5 px-3.5 py-2.5 transition md:grid-cols-12 md:gap-2.5 ${isAllDone ? 'bg-[#141816]' : 'bg-[#181a1f]'}">
+            <!-- Col 1: Character Info + 1-Click All Done Checkbox -->
+            <div class="col-span-3 flex items-center justify-between gap-2">
+              <div class="flex min-w-0 items-center gap-2.5">
+                <button type="button"
+                  data-action="toggle-char-all"
+                  data-account-id="${escapeHtml(acc.id)}"
+                  data-char-id="${escapeHtml(ch.id)}"
+                  title="${isAllDone ? '이 캐릭터 전체 체크 해제' : '이 캐릭터 2종 일괄 완료'}"
+                  class="char-check-btn ${isAllDone ? 'is-all-done' : (isPartial ? 'is-partial' : '')}">
+                  ${isAllDone ? CHECK_SVG : (isPartial ? DASH_SVG : '')}
+                </button>
+
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <button type="button"
+                      data-action="toggle-gold"
+                      data-account-id="${escapeHtml(acc.id)}"
+                      data-char-id="${escapeHtml(ch.id)}"
+                      title="${ch.isGold ? '골드 획득 지정 중 (클릭 시 귀속으로 변경)' : '전액 귀속 골드 캐릭터 (클릭 시 골드 지정 · 최대 6캐릭)'}"
+                      class="shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-medium leading-none transition ${ch.isGold ? 'border-[#63512b] bg-[#2a2417] text-[#d9b15f] hover:border-[#8a703b]' : 'border-[#2b3c52] bg-[#161e29] text-[#7aa7d9] hover:border-[#456185] hover:text-[#a2c5eb]'}">
+                      ${ch.isGold ? '골드' : '귀속'}
+                    </button>
+                    <span class="truncate font-semibold ${isAllDone ? 'text-[#8ba695]' : 'text-[#f1f3f5]'}">${escapeHtml(ch.name)}</span>
+                  </div>
+                  <div class="mt-0.5 flex items-center gap-1.5 text-[11px] text-[#7c8291]">
+                    <span>${escapeHtml(ch.cls)}</span>
+                    <span>·</span>
+                    ${state.editMode ? `
+                      <label class="inline-flex items-center gap-1">
+                        <span>전투력</span>
+                        <input type="number"
+                          min="0" step="10"
+                          value="${ch.cp}"
+                          data-action="edit-cp"
+                          data-account-id="${escapeHtml(acc.id)}"
+                          data-char-id="${escapeHtml(ch.id)}"
+                          class="w-14 rounded border border-[#3a3f4d] bg-[#111215] px-1 py-0 text-right text-[11px] font-medium tabular-nums text-[#e8eaed] focus:border-[#6c7385] focus:outline-none" />
+                      </label>
+                    ` : `<span class="tabular-nums">전투력 ${formatGold(ch.cp)}</span>`}
+                  </div>
+                  ${hasDupRaid ? `<div class="mt-0.5 text-[10px] text-[#d9b15f]">동일 레이드 중복 선택</div>` : ''}
+                </div>
+              </div>
+
+              ${state.editMode ? `
+                <button type="button"
+                  data-action="delete-char"
+                  data-account-id="${escapeHtml(acc.id)}"
+                  data-char-id="${escapeHtml(ch.id)}"
+                  title="캐릭터 삭제"
+                  class="rounded px-1.5 py-0.5 text-xs text-[#7c8291] hover:bg-[#2a1d1f] hover:text-[#d96b6b] md:hidden">삭제</button>
+              ` : ''}
+            </div>
+
+            <!-- Col 2: Raid 1 -->
+            <div class="col-span-4">
+              ${renderSlotCell(acc.id, ch, ch.slots[0], 0)}
+            </div>
+
+            <!-- Col 3: Raid 2 -->
+            <div class="col-span-4">
+              ${renderSlotCell(acc.id, ch, ch.slots[1], 1)}
+            </div>
+
+            <!-- Col 4: Row Sum & Delete -->
+            <div class="col-span-1 flex items-center justify-between border-t border-[#22252d] pt-2 text-right md:flex-col md:items-end md:justify-center md:border-t-0 md:pt-0">
+              <div class="tabular-nums leading-tight">
+                <div class="text-xs font-semibold ${isAllDone ? 'text-[#5fb882]' : 'text-[#e8eaed]'}">${formatGold(charEarned)}</div>
+                <div class="text-[10px] text-[#6d7380]">/ ${formatGold(charPlanned)}</div>
+              </div>
+              ${state.editMode ? `
+                <button type="button"
+                  data-action="delete-char"
+                  data-account-id="${escapeHtml(acc.id)}"
+                  data-char-id="${escapeHtml(ch.id)}"
+                  title="캐릭터 삭제"
+                  class="mt-1 hidden rounded border border-[#3a2628] px-1.5 py-0.5 text-[10px] text-[#d96b6b] hover:bg-[#2a1d1f] md:inline-block">삭제</button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }
+
+      function filterAccountChars(characters, filterServer, onlyUnfinished) {
+        return characters.filter((ch) => {
+          if (filterServer !== 'ALL' && ch.server !== filterServer) return false;
+          if (onlyUnfinished) {
             const activeSlots = ch.slots.filter((s) => s.raidId && RAID_MAP[s.raidId]);
             if (activeSlots.length === 0 || activeSlots.every((s) => s.done)) return false;
           }
           return true;
         });
+      }
+
+      function renderRoster() {
+        const container = document.getElementById('rosterContainer');
+        const emptyState = document.getElementById('emptyState');
+
+        if (isAllView()) {
+          let totalShown = 0;
+          const sectionsHtml = state.accounts.map((acc) => {
+            const st = calcAccountStats(acc);
+            const filtered = filterAccountChars(acc.characters, state.allFilterServer, state.allOnlyUnfinished);
+            const isComplete = st.totalSlots > 0 && st.doneSlots === st.totalSlots;
+            const pct = st.totalSlots > 0 ? Math.round((st.doneSlots / st.totalSlots) * 100) : 0;
+            totalShown += filtered.length;
+
+            const emptyNote = acc.characters.length === 0
+              ? '등록된 캐릭터 없음'
+              : (state.allOnlyUnfinished && filtered.length === 0 ? '미완료 캐릭터 없음' : '');
+
+            return `
+              <div class="acc-section bg-[#181a1f] ${acc.collapsed ? 'is-collapsed' : ''}" data-acc-section-id="${escapeHtml(acc.id)}">
+                <div
+                  role="button"
+                  tabindex="0"
+                  aria-expanded="${acc.collapsed ? 'false' : 'true'}"
+                  data-action="toggle-collapse-acc"
+                  data-account-id="${escapeHtml(acc.id)}"
+                  title="${acc.collapsed ? '클릭하여 원정대 펼치기' : '클릭하여 원정대 접기'}"
+                  class="flex cursor-pointer select-none flex-wrap items-center justify-between gap-2 bg-[#14171d] px-3.5 py-2.5 text-xs transition hover:bg-[#1a1e26]">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="acc-chevron inline-flex h-4 w-4 items-center justify-center text-[#8b909a]">
+                      <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 6 8 10 12 6"/></svg>
+                    </span>
+                    <span class="font-semibold text-[#f1f3f5]">${escapeHtml(acc.label)}</span>
+                    <span class="text-[11px] text-[#6c7280]">${acc.characters.length}캐릭</span>
+                    <span class="rounded px-1.5 py-0.5 text-[10px] font-medium tabular-nums ${isComplete ? 'bg-[#17281e] text-[#5fb882]' : 'bg-[#20232b] text-[#aeb4c0]'}">
+                      ${isComplete ? `완료 ${st.doneSlots}/${st.totalSlots}` : `${st.doneSlots}/${st.totalSlots} (${pct}%)`}
+                    </span>
+                    <div class="hidden h-1.5 w-14 overflow-hidden rounded-sm bg-[#252830] sm:block">
+                      <div class="h-full bg-[#5fb882] transition-all duration-200" style="width: ${pct}%"></div>
+                    </div>
+                    <span class="text-[11px] tabular-nums text-[#7c8291]">골드 <span class="text-[#d9b15f]">${st.goldCharCount}</span>/${MAX_GOLD_CHARS}</span>
+                    ${emptyNote ? `<span class="text-[11px] text-[#5e6470]">· ${emptyNote}</span>` : ''}
+                  </div>
+
+                  <div class="flex items-center gap-3 text-[11px]">
+                    <span class="tabular-nums text-[#8b909a]">
+                      <strong class="${isComplete ? 'text-[#5fb882]' : 'text-[#e8eaed]'}">${formatGold(st.earnedTotal)} G</strong>
+                      <span class="text-[#5e6470]">/ ${formatGold(st.plannedTotal)} G</span>
+                    </span>
+                    <button type="button"
+                      data-action="focus-account"
+                      data-account-id="${escapeHtml(acc.id)}"
+                      class="rounded border border-[#2a2d36] bg-[#181a1f] px-2 py-0.5 text-[10px] text-[#9aa0ac] hover:border-[#454b58] hover:text-[#f1f3f5]">
+                      이 계정만
+                    </button>
+                  </div>
+                </div>
+                ${filtered.length > 0 ? `
+                  <div class="acc-body-wrap">
+                    <div class="acc-body-inner">
+                      <div class="divide-y divide-[#22252d] border-t border-[#22252d]">
+                        ${filtered.map((ch) => renderCharacterRow(acc, ch)).join('')}
+                      </div>
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('');
+
+          container.innerHTML = sectionsHtml;
+          if (totalShown === 0 && state.accounts.every((a) => a.characters.length === 0)) {
+            emptyState.classList.remove('hidden');
+          } else {
+            emptyState.classList.add('hidden');
+          }
+          return;
+        }
+
+        const activeAcc = getActiveAccount();
+        const filtered = filterAccountChars(activeAcc.characters, activeAcc.filterServer, activeAcc.onlyUnfinished);
 
         if (filtered.length === 0) {
           container.innerHTML = '';
@@ -1101,101 +1407,7 @@
         }
         emptyState.classList.add('hidden');
 
-        container.innerHTML = filtered.map((ch) => {
-          const activeSlots = ch.slots.filter((s) => s.raidId && RAID_MAP[s.raidId]);
-          const doneCount = activeSlots.filter((s) => s.done).length;
-          const isAllDone = activeSlots.length > 0 && doneCount === activeSlots.length;
-          const isPartial = doneCount > 0 && doneCount < activeSlots.length;
-          const keys = activeSlots.map((s) => RAID_MAP[s.raidId].raidKey);
-          const hasDupRaid = keys.length === 2 && keys[0] === keys[1];
-
-          let charPlanned = 0;
-          let charEarned = 0;
-          ch.slots.forEach((s) => {
-            const g = calcSlotGold(s, ch.isGold);
-            charPlanned += g.total;
-            if (s.done) charEarned += g.total;
-          });
-
-          return `
-            <div class="grid grid-cols-1 items-center gap-2.5 px-3.5 py-2.5 transition md:grid-cols-12 md:gap-2.5 ${isAllDone ? 'bg-[#141816]' : 'bg-[#181a1f]'}">
-              <!-- Col 1: Character Info + 1-Click All Done Checkbox -->
-              <div class="col-span-3 flex items-center justify-between gap-2">
-                <div class="flex min-w-0 items-center gap-2.5">
-                  <button type="button"
-                    data-action="toggle-char-all"
-                    data-char-id="${escapeHtml(ch.id)}"
-                    title="${isAllDone ? '이 캐릭터 전체 체크 해제' : '이 캐릭터 2종 일괄 완료'}"
-                    class="char-check-btn ${isAllDone ? 'is-all-done' : (isPartial ? 'is-partial' : '')}">
-                    ${isAllDone ? CHECK_SVG : (isPartial ? DASH_SVG : '')}
-                  </button>
-
-                  <div class="min-w-0">
-                    <div class="flex items-center gap-1.5">
-                      <button type="button"
-                        data-action="toggle-gold"
-                        data-char-id="${escapeHtml(ch.id)}"
-                        title="${ch.isGold ? '골드 획득 지정 중 (클릭 시 귀속으로 변경)' : '전액 귀속 골드 캐릭터 (클릭 시 골드 지정 · 최대 6캐릭)'}"
-                        class="shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-medium leading-none transition ${ch.isGold ? 'border-[#63512b] bg-[#2a2417] text-[#d9b15f] hover:border-[#8a703b]' : 'border-[#2b3c52] bg-[#161e29] text-[#7aa7d9] hover:border-[#456185] hover:text-[#a2c5eb]'}">
-                        ${ch.isGold ? '골드' : '귀속'}
-                      </button>
-                      <span class="truncate font-semibold ${isAllDone ? 'text-[#8ba695]' : 'text-[#f1f3f5]'}">${escapeHtml(ch.name)}</span>
-                    </div>
-                    <div class="mt-0.5 flex items-center gap-1.5 text-[11px] text-[#7c8291]">
-                      <span>${escapeHtml(ch.cls)}</span>
-                      <span>·</span>
-                      ${state.editMode ? `
-                        <label class="inline-flex items-center gap-1">
-                          <span>전투력</span>
-                          <input type="number"
-                            min="0" step="10"
-                            value="${ch.cp}"
-                            data-action="edit-cp"
-                            data-char-id="${escapeHtml(ch.id)}"
-                            class="w-14 rounded border border-[#3a3f4d] bg-[#111215] px-1 py-0 text-right text-[11px] font-medium tabular-nums text-[#e8eaed] focus:border-[#6c7385] focus:outline-none" />
-                        </label>
-                      ` : `<span class="tabular-nums">전투력 ${formatGold(ch.cp)}</span>`}
-                    </div>
-                    ${hasDupRaid ? `<div class="mt-0.5 text-[10px] text-[#d9b15f]">동일 레이드 중복 선택</div>` : ''}
-                  </div>
-                </div>
-
-                ${state.editMode ? `
-                  <button type="button"
-                    data-action="delete-char"
-                    data-char-id="${escapeHtml(ch.id)}"
-                    title="캐릭터 삭제"
-                    class="rounded px-1.5 py-0.5 text-xs text-[#7c8291] hover:bg-[#2a1d1f] hover:text-[#d96b6b] md:hidden">삭제</button>
-                ` : ''}
-              </div>
-
-              <!-- Col 2: Raid 1 -->
-              <div class="col-span-4">
-                ${renderSlotCell(ch, ch.slots[0], 0)}
-              </div>
-
-              <!-- Col 3: Raid 2 -->
-              <div class="col-span-4">
-                ${renderSlotCell(ch, ch.slots[1], 1)}
-              </div>
-
-              <!-- Col 4: Row Sum & Delete -->
-              <div class="col-span-1 flex items-center justify-between border-t border-[#22252d] pt-2 text-right md:flex-col md:items-end md:justify-center md:border-t-0 md:pt-0">
-                <div class="tabular-nums leading-tight">
-                  <div class="text-xs font-semibold ${isAllDone ? 'text-[#5fb882]' : 'text-[#e8eaed]'}">${formatGold(charEarned)}</div>
-                  <div class="text-[10px] text-[#6d7380]">/ ${formatGold(charPlanned)}</div>
-                </div>
-                ${state.editMode ? `
-                  <button type="button"
-                    data-action="delete-char"
-                    data-char-id="${escapeHtml(ch.id)}"
-                    title="캐릭터 삭제"
-                    class="mt-1 hidden rounded border border-[#3a2628] px-1.5 py-0.5 text-[10px] text-[#d96b6b] hover:bg-[#2a1d1f] md:inline-block">삭제</button>
-                ` : ''}
-              </div>
-            </div>
-          `;
-        }).join('');
+        container.innerHTML = filtered.map((ch) => renderCharacterRow(activeAcc, ch)).join('');
       }
 
       function renderTabs() {
@@ -1231,6 +1443,7 @@
 
       function renderAll() {
         const activeAcc = getActiveAccount();
+        if (state.accounts.length <= 1) state.viewMode = 'single';
         renderApiPanel();
         renderTabs();
         renderAccountBar();
@@ -1238,16 +1451,25 @@
         renderServerFilter();
         renderKpis();
         renderRoster();
-        document.getElementById('onlyUnfinishedChk').checked = activeAcc.onlyUnfinished;
+        document.getElementById('onlyUnfinishedChk').checked = isAllView() ? state.allOnlyUnfinished : activeAcc.onlyUnfinished;
         document.getElementById('repCharInput').value = activeAcc.repCharName || '';
       }
 
       function switchAccount(accountId) {
         if (!state.accounts.some((a) => a.id === accountId)) return;
         state.activeAccountId = accountId;
+        state.viewMode = 'single';
         state.editMode = false;
         saveState();
         document.getElementById('apiStatusText').textContent = '';
+        renderAll();
+      }
+
+      function switchAllView() {
+        if (state.accounts.length <= 1) return;
+        state.viewMode = 'all';
+        state.editMode = false;
+        saveState();
         renderAll();
       }
 
@@ -1301,8 +1523,22 @@
         }
       });
 
+      document.getElementById('apiTargetAccountSelect').addEventListener('change', (e) => {
+        const targetId = e.target.value;
+        if (!state.accounts.some((a) => a.id === targetId)) return;
+        state.activeAccountId = targetId;
+        saveState();
+        document.getElementById('repCharInput').value = getActiveAccount().repCharName || '';
+        if (!isAllView()) renderAll();
+      });
+
       // Account Switcher Events
       document.getElementById('accountTabsContainer').addEventListener('click', (e) => {
+        const allBtn = e.target.closest('button[data-action="switch-all-view"]');
+        if (allBtn) {
+          switchAllView();
+          return;
+        }
         const btn = e.target.closest('button[data-action="switch-account"]');
         if (!btn) return;
         switchAccount(btn.dataset.accountId);
@@ -1343,6 +1579,22 @@
         accountModal.classList.remove('flex');
       }
 
+      document.getElementById('toggleAllCollapseBtn').addEventListener('click', () => {
+        if (!isAllView()) return;
+        const shouldCollapse = !state.accounts.every((a) => a.collapsed);
+        state.accounts.forEach((acc) => { acc.collapsed = shouldCollapse; });
+        saveState();
+        document.querySelectorAll('#rosterContainer .acc-section').forEach((sec) => {
+          sec.classList.toggle('is-collapsed', shouldCollapse);
+          const header = sec.querySelector('[data-action="toggle-collapse-acc"]');
+          if (header) {
+            header.setAttribute('aria-expanded', shouldCollapse ? 'false' : 'true');
+            header.title = shouldCollapse ? '클릭하여 원정대 펼치기' : '클릭하여 원정대 접기';
+          }
+        });
+        updateToggleAllCollapseBtn();
+      });
+
       document.getElementById('addAccountBtn').addEventListener('click', () => openAccountModal('add'));
       document.getElementById('renameAccountBtn').addEventListener('click', () => openAccountModal('rename'));
       document.getElementById('closeAccountModalBtn').addEventListener('click', closeAccountModal);
@@ -1362,6 +1614,7 @@
           });
           state.accounts.push(newAcc);
           state.activeAccountId = newAcc.id;
+          state.viewMode = 'single';
           state.editMode = false;
           if (!state.apiPanelOpen) state.apiPanelOpen = true;
           saveState();
@@ -1418,40 +1671,62 @@
       });
 
       document.getElementById('filterServerSelect').addEventListener('change', (e) => {
-        const activeAcc = getActiveAccount();
-        activeAcc.filterServer = e.target.value;
+        if (isAllView()) {
+          state.allFilterServer = e.target.value;
+        } else {
+          getActiveAccount().filterServer = e.target.value;
+        }
         saveState();
         renderRoster();
       });
 
       document.getElementById('onlyUnfinishedChk').addEventListener('change', (e) => {
-        const activeAcc = getActiveAccount();
-        activeAcc.onlyUnfinished = e.target.checked;
+        if (isAllView()) {
+          state.allOnlyUnfinished = e.target.checked;
+        } else {
+          getActiveAccount().onlyUnfinished = e.target.checked;
+        }
         saveState();
         renderRoster();
       });
 
       document.getElementById('autoRecommendAllBtn').addEventListener('click', () => {
-        const activeAcc = getActiveAccount();
-        activeAcc.characters.forEach((ch) => { ch.slots = recommendTwoRaids(ch.cp); });
-        saveState();
-        renderAll();
-        showToast(`[${activeAcc.label}] 전투력 기준으로 최상위 2종 레이드를 배치했습니다.`, 'success');
+        if (isAllView()) {
+          state.accounts.forEach((acc) => {
+            acc.characters.forEach((ch) => { ch.slots = recommendTwoRaids(ch.cp); });
+          });
+          saveState();
+          renderAll();
+          showToast(`[전체 ${state.accounts.length}개 계정] 전투력 기준으로 최상위 2종 레이드를 배치했습니다.`, 'success');
+        } else {
+          const activeAcc = getActiveAccount();
+          activeAcc.characters.forEach((ch) => { ch.slots = recommendTwoRaids(ch.cp); });
+          saveState();
+          renderAll();
+          showToast(`[${activeAcc.label}] 전투력 기준으로 최상위 2종 레이드를 배치했습니다.`, 'success');
+        }
       });
 
       document.getElementById('autoGoldTop6Btn').addEventListener('click', () => {
-        const activeAcc = getActiveAccount();
-        assignTopGoldChars(activeAcc.characters, MAX_GOLD_CHARS);
-        saveState();
-        renderAll();
-        const goldCount = activeAcc.characters.filter((c) => c.isGold).length;
-        const boundCount = activeAcc.characters.length - goldCount;
-        showToast(
-          boundCount > 0
-            ? `[${activeAcc.label}] 상위 ${goldCount}캐릭 골드 지정 · 나머지 ${boundCount}캐릭 전부 귀속 적용`
-            : `[${activeAcc.label}] 상위 ${goldCount}캐릭을 골드 지정했습니다.`,
-          'success'
-        );
+        if (isAllView()) {
+          state.accounts.forEach((acc) => assignTopGoldChars(acc.characters, MAX_GOLD_CHARS));
+          saveState();
+          renderAll();
+          showToast(`[전체 ${state.accounts.length}개 계정] 계정별 상위 6캐릭 골드 · 나머지 전부 귀속 적용`, 'success');
+        } else {
+          const activeAcc = getActiveAccount();
+          assignTopGoldChars(activeAcc.characters, MAX_GOLD_CHARS);
+          saveState();
+          renderAll();
+          const goldCount = activeAcc.characters.filter((c) => c.isGold).length;
+          const boundCount = activeAcc.characters.length - goldCount;
+          showToast(
+            boundCount > 0
+              ? `[${activeAcc.label}] 상위 ${goldCount}캐릭 골드 지정 · 나머지 ${boundCount}캐릭 전부 귀속 적용`
+              : `[${activeAcc.label}] 상위 ${goldCount}캐릭을 골드 지정했습니다.`,
+            'success'
+          );
+        }
       });
 
       const rosterEl = document.getElementById('rosterContainer');
@@ -1460,8 +1735,8 @@
         const target = e.target;
         const action = target.dataset.action;
         if (!action) return;
-        const activeAcc = getActiveAccount();
-        const ch = activeAcc.characters.find((c) => c.id === target.dataset.charId);
+        const targetAcc = getAccountById(target.dataset.accountId);
+        const ch = targetAcc.characters.find((c) => c.id === target.dataset.charId);
         if (!ch) return;
 
         if (action === 'select-raid') {
@@ -1482,25 +1757,46 @@
         }
       });
 
+      function toggleAccountAccordion(accountId, headerEl) {
+        const acc = getAccountById(accountId);
+        acc.collapsed = !acc.collapsed;
+        saveState();
+        const sectionEl = headerEl ? headerEl.closest('.acc-section') : null;
+        if (sectionEl) {
+          sectionEl.classList.toggle('is-collapsed', acc.collapsed);
+          headerEl.setAttribute('aria-expanded', acc.collapsed ? 'false' : 'true');
+          headerEl.title = acc.collapsed ? '클릭하여 원정대 펼치기' : '클릭하여 원정대 접기';
+        } else {
+          renderRoster();
+        }
+        updateToggleAllCollapseBtn();
+      }
+
       rosterEl.addEventListener('click', (e) => {
-        const activeAcc = getActiveAccount();
-        // 1. Check inner action buttons first (chest, gold, delete, char-all)
+        // 1. Check inner action buttons first (focus-account, chest, gold, delete, char-all)
         const btn = e.target.closest('button[data-action]');
         if (btn) {
           e.stopPropagation();
           const action = btn.dataset.action;
-          const idx = activeAcc.characters.findIndex((c) => c.id === btn.dataset.charId);
+
+          if (action === 'focus-account') {
+            switchAccount(btn.dataset.accountId);
+            return;
+          }
+
+          const targetAcc = getAccountById(btn.dataset.accountId);
+          const idx = targetAcc.characters.findIndex((c) => c.id === btn.dataset.charId);
           if (idx === -1) return;
 
           if (action === 'toggle-chest') {
             const slotIdx = Number(btn.dataset.slotIdx);
-            activeAcc.characters[idx].slots[slotIdx].chest = !activeAcc.characters[idx].slots[slotIdx].chest;
+            targetAcc.characters[idx].slots[slotIdx].chest = !targetAcc.characters[idx].slots[slotIdx].chest;
             saveState();
             renderAccountBar();
             renderKpis();
             renderRoster();
           } else if (action === 'toggle-char-all') {
-            const ch = activeAcc.characters[idx];
+            const ch = targetAcc.characters[idx];
             const active = ch.slots.filter((s) => s.raidId && RAID_MAP[s.raidId]);
             if (active.length === 0) return;
             const shouldCheck = !active.every((s) => s.done);
@@ -1510,37 +1806,45 @@
             renderKpis();
             renderRoster();
           } else if (action === 'toggle-gold') {
-            const ch = activeAcc.characters[idx];
-            const currentGoldCount = activeAcc.characters.filter((c) => c.isGold).length;
+            const ch = targetAcc.characters[idx];
+            const currentGoldCount = targetAcc.characters.filter((c) => c.isGold).length;
             if (!ch.isGold && currentGoldCount >= MAX_GOLD_CHARS) {
-              showToast('이미 6캐릭이 골드 지정되어 나머지는 귀속 상태입니다. 변경하려면 기존 골드 캐릭터를 먼저 해제해 주세요.', 'error');
+              showToast(`[${targetAcc.label}] 이미 6캐릭이 골드 지정되어 나머지는 귀속 상태입니다. 변경하려면 기존 골드 캐릭터를 먼저 해제해 주세요.`, 'error');
               return;
             }
             ch.isGold = !ch.isGold;
-            enforceGoldLimit(activeAcc.characters);
+            enforceGoldLimit(targetAcc.characters);
             saveState();
             renderAccountBar();
             renderKpis();
             renderRoster();
-            const nextGoldCount = activeAcc.characters.filter((c) => c.isGold).length;
-            const boundCount = activeAcc.characters.length - nextGoldCount;
+            const nextGoldCount = targetAcc.characters.filter((c) => c.isGold).length;
+            const boundCount = targetAcc.characters.length - nextGoldCount;
             if (ch.isGold && nextGoldCount === MAX_GOLD_CHARS && boundCount > 0) {
-              showToast(`골드 지정 6/6 완료 — 나머지 ${boundCount}캐릭터는 전액 귀속 골드로 계산됩니다.`, 'info');
+              showToast(`[${targetAcc.label}] 골드 지정 6/6 완료 — 나머지 ${boundCount}캐릭터는 전액 귀속 골드로 계산됩니다.`, 'info');
             }
           } else if (action === 'delete-char') {
-            const removedName = activeAcc.characters[idx].name;
-            activeAcc.characters.splice(idx, 1);
+            const removedName = targetAcc.characters[idx].name;
+            targetAcc.characters.splice(idx, 1);
             saveState();
             renderAll();
-            showToast(`${removedName} 캐릭터를 삭제했습니다.`, 'info');
+            showToast(`[${targetAcc.label}] ${removedName} 캐릭터를 삭제했습니다.`, 'info');
           }
           return;
         }
 
-        // 2. Full clickable raid tile toggle
+        // 2. Account accordion header click (full header bar)
+        const accHeader = e.target.closest('[data-action="toggle-collapse-acc"]');
+        if (accHeader) {
+          toggleAccountAccordion(accHeader.dataset.accountId, accHeader);
+          return;
+        }
+
+        // 3. Full clickable raid tile toggle
         const tile = e.target.closest('[data-action="toggle-done-tile"]');
         if (tile) {
-          const ch = activeAcc.characters.find((c) => c.id === tile.dataset.charId);
+          const targetAcc = getAccountById(tile.dataset.accountId);
+          const ch = targetAcc.characters.find((c) => c.id === tile.dataset.charId);
           if (!ch) return;
           const slotIdx = Number(tile.dataset.slotIdx);
           ch.slots[slotIdx].done = !ch.slots[slotIdx].done;
@@ -1551,14 +1855,20 @@
         }
       });
 
-      // Keyboard Space/Enter support for full clickable raid tiles
+      // Keyboard Space/Enter support for accordion headers and raid tiles
       rosterEl.addEventListener('keydown', (e) => {
         if (e.key !== ' ' && e.key !== 'Enter') return;
+        const accHeader = e.target.closest('[data-action="toggle-collapse-acc"]');
+        if (accHeader && e.target.tagName !== 'BUTTON') {
+          e.preventDefault();
+          toggleAccountAccordion(accHeader.dataset.accountId, accHeader);
+          return;
+        }
         const tile = e.target.closest('[data-action="toggle-done-tile"]');
         if (!tile || e.target.tagName === 'BUTTON') return;
         e.preventDefault();
-        const activeAcc = getActiveAccount();
-        const ch = activeAcc.characters.find((c) => c.id === tile.dataset.charId);
+        const targetAcc = getAccountById(tile.dataset.accountId);
+        const ch = targetAcc.characters.find((c) => c.id === tile.dataset.charId);
         if (!ch) return;
         const slotIdx = Number(tile.dataset.slotIdx);
         ch.slots[slotIdx].done = !ch.slots[slotIdx].done;
@@ -1622,13 +1932,19 @@
         const resetBtn = document.getElementById('confirmResetBtn');
         const descEl = document.getElementById('resetModalDesc');
 
-        if (state.accounts.length > 1) {
+        if (isAllView()) {
+          descEl.textContent = `등록된 전체 계정(${state.accounts.length}개)의 이번 주 완료 체크를 모두 해제합니다. 캐릭터와 레이드 구성은 유지됩니다.`;
+          resetBtn.classList.add('hidden');
+          resetAllBtn.classList.remove('hidden');
+        } else if (state.accounts.length > 1) {
           descEl.textContent = `"${activeAcc.label}" 계정만 초기화하거나, 등록된 전체 계정(${state.accounts.length}개)의 이번 주 완료 체크를 모두 해제할 수 있습니다.`;
           resetBtn.textContent = '현재 계정 초기화';
+          resetBtn.classList.remove('hidden');
           resetAllBtn.classList.remove('hidden');
         } else {
           descEl.textContent = '모든 캐릭터의 이번 주 레이드 완료 체크를 해제합니다. 캐릭터와 레이드 구성은 유지됩니다.';
           resetBtn.textContent = '초기화';
+          resetBtn.classList.remove('hidden');
           resetAllBtn.classList.add('hidden');
         }
         resetModal.classList.remove('hidden');
