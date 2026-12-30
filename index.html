@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>로아 2부 주간 숙제표</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #111215;
+      --surface: #181a1f;
+      --surface-2: #1f2229;
+      --border: #2a2d36;
+      --border-soft: #22252d;
+      --text: #e8eaed;
+      --muted: #8b909a;
+      --gold: #d9b15f;
+      --bound: #7aa7d9;
+      --done: #5fb882;
+      --danger: #d96b6b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      letter-spacing: -0.015em;
+    }
+    /* Large, comfortable tactile checkbox indicator */
+    .check-indicator {
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      border: 1.5px solid #4e5463;
+      background: #121418;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.12s ease;
+    }
+    .raid-tile:hover .check-indicator {
+      border-color: #858d9e;
+    }
+    .raid-tile.is-done .check-indicator {
+      background-color: var(--done);
+      border-color: var(--done);
+    }
+    .char-check-btn {
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      border: 1.5px solid #454b58;
+      background: #121418;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .char-check-btn:hover {
+      border-color: #858d9e;
+    }
+    .char-check-btn.is-all-done {
+      background-color: var(--done);
+      border-color: var(--done);
+    }
+    .char-check-btn.is-partial {
+      border-color: var(--done);
+      background-color: #192b21;
+    }
+    .mini-chk {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      border: 1.5px solid #4b505d;
+      background: #131519;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .mini-chk:checked {
+      background-color: var(--gold);
+      border-color: var(--gold);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23111215' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='3.5 8.5 6.5 11.5 12.5 4.5'/%3E%3C/svg%3E");
+      background-size: 11px;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+    select.flat-select {
+      background-color: #131519;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 5px;
+      padding: 6px 8px;
+      font-size: 12px;
+      line-height: 1.3;
+    }
+    select.flat-select:focus {
+      outline: none;
+      border-color: #6c7385;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="min-h-screen text-[13px] antialiased">
+  <!-- Minimal Top Navigation Bar -->
+  <header class="sticky top-0 z-30 border-b border-[#252830] bg-[#111215]/95 backdrop-blur-sm">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2.5">
+      <div class="flex items-center gap-3">
+        <span class="text-sm font-bold tracking-tight text-[#f1f3f5]">로아 2부 주간 숙제</span>
+        <span id="demoBadge" class="rounded bg-[#26221a] px-1.5 py-0.5 text-[11px] font-medium text-[#d9b15f]">예시 데이터</span>
+        <nav class="ml-1 flex items-center gap-1 border-l border-[#2a2d36] pl-3 text-xs">
+          <button id="tabChecklist" type="button" class="rounded px-2.5 py-1 font-semibold text-[#f1f3f5] bg-[#252830]">숙제표</button>
+          <button id="tabRewardTable" type="button" class="rounded px-2.5 py-1 text-[#8b909a] hover:text-[#e8eaed]">골드 기준표</button>
+        </nav>
+      </div>
+
+      <div class="flex items-center gap-3 text-xs text-[#8b909a]">
+        <span class="hidden sm:inline">수요일 초기화 <strong id="resetCountdown" class="ml-1 font-medium tabular-nums text-[#cfd4dc]">--</strong></span>
+        <button id="toggleApiPanelBtn" type="button" class="rounded border border-[#2a2d36] bg-[#181a1f] px-2.5 py-1 text-xs text-[#cfd4dc] hover:bg-[#22252d]">
+          <span id="toggleApiPanelText">API 연동 접기</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-6xl px-4 py-4 pb-16">
+    <!-- Toast -->
+    <div id="toastBox" class="pointer-events-none fixed bottom-4 right-4 z-50 flex flex-col gap-1.5"></div>
+
+    <!-- Compact API Sync Strip -->
+    <section id="apiPanelBody" class="mb-3 rounded border border-[#252830] bg-[#181a1f] px-3.5 py-2.5">
+      <div class="flex flex-col gap-2 md:flex-row md:items-center">
+        <div class="relative flex-1">
+          <input id="apiKeyInput" type="password" placeholder="로스트아크 Open API 키 붙여넣기 (브라우저 로컬에만 저장)" class="w-full rounded border border-[#2d313b] bg-[#111215] py-1.5 pl-2.5 pr-24 text-xs text-[#e8eaed] placeholder-[#5e6470] focus:border-[#5b6170] focus:outline-none" />
+          <div class="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-1 text-[11px]">
+            <button id="toggleKeyVisBtn" type="button" class="rounded px-1.5 py-0.5 text-[#8b909a] hover:bg-[#252830] hover:text-[#e8eaed]">보기</button>
+            <button id="clearKeyBtn" type="button" class="rounded px-1.5 py-0.5 text-[#8b909a] hover:bg-[#2f1f21] hover:text-[#d96b6b]">삭제</button>
+          </div>
+        </div>
+
+        <input id="repCharInput" type="text" placeholder="대표 캐릭터명" class="w-full rounded border border-[#2d313b] bg-[#111215] px-2.5 py-1.5 text-xs text-[#e8eaed] placeholder-[#5e6470] focus:border-[#5b6170] focus:outline-none md:w-44" />
+
+        <button id="fetchRosterBtn" type="button" class="shrink-0 rounded bg-[#e8eaed] px-3.5 py-1.5 text-xs font-semibold text-[#111215] hover:bg-white disabled:cursor-not-allowed disabled:opacity-50">
+          <span id="fetchBtnText">원정대 불러오기</span>
+        </button>
+      </div>
+
+      <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#7c8291]">
+        <label class="inline-flex cursor-pointer items-center gap-1.5">
+          <input id="saveKeyLocalChk" type="checkbox" checked class="mini-chk" />
+          <span>이 브라우저에 API 키 저장</span>
+        </label>
+        <span id="apiStatusText" class="text-[#8b909a]"></span>
+      </div>
+    </section>
+
+    <!-- CHECKLIST VIEW -->
+    <div id="checklistView" class="space-y-3">
+      <!-- Single-Row Compact Summary Bar -->
+      <section class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded border border-[#252830] bg-[#181a1f] px-4 py-2.5 text-xs">
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5">
+          <div class="flex items-baseline gap-1.5">
+            <span class="text-[#8b909a]">획득</span>
+            <strong id="kpiEarnedTotal" class="text-[15px] font-bold tabular-nums text-[#5fb882]">0 G</strong>
+            <span class="text-[11px] text-[#7c8291]">(거래 <span id="kpiEarnedTrade" class="tabular-nums text-[#d9b15f]">0</span> · 귀속 <span id="kpiEarnedBound" class="tabular-nums text-[#7aa7d9]">0</span>)</span>
+          </div>
+          <div class="hidden h-3.5 w-px bg-[#2a2d36] sm:block"></div>
+          <div class="flex items-baseline gap-1.5">
+            <span class="text-[#8b909a]">예정</span>
+            <strong id="kpiPlannedTotal" class="font-semibold tabular-nums text-[#e8eaed]">0 G</strong>
+            <span class="text-[11px] text-[#7c8291]">(잔여 <span id="kpiRemainingTotal" class="tabular-nums text-[#cfd4dc]">0 G</span>)</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-4">
+          <div class="flex items-center gap-2">
+            <span class="text-[#8b909a]">완료</span>
+            <strong id="kpiProgressCount" class="tabular-nums text-[#e8eaed]">0/0</strong>
+            <span id="kpiProgressPct" class="tabular-nums text-[#7c8291]">(0%)</span>
+            <div class="hidden h-1.5 w-20 overflow-hidden rounded-sm bg-[#252830] sm:block">
+              <div id="kpiProgressBar" class="h-full bg-[#5fb882] transition-all duration-200" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="h-3.5 w-px bg-[#2a2d36]"></div>
+          <div class="flex items-center gap-1">
+            <span class="text-[#8b909a]">골드 지정</span>
+            <strong id="kpiGoldChars" class="tabular-nums text-[#d9b15f]">0</strong><span class="text-[#7c8291]">/6</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Compact Utility Bar -->
+      <section class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="toggleEditModeBtn" type="button" class="rounded border border-[#2d313b] bg-[#181a1f] px-3 py-1.5 font-medium text-[#cfd4dc] hover:bg-[#22252d] hover:text-white">레이드 편성</button>
+          <button id="addCharBtn" type="button" class="rounded border border-[#2d313b] bg-[#181a1f] px-2.5 py-1.5 text-[#cfd4dc] hover:bg-[#22252d] hover:text-white">+ 캐릭터 추가</button>
+          <button id="autoRecommendAllBtn" type="button" class="rounded border border-[#2d313b] bg-[#181a1f] px-2.5 py-1.5 text-[#cfd4dc] hover:bg-[#22252d] hover:text-white">전투력 자동배치</button>
+          <select id="filterServerSelect" class="flat-select py-1.5">
+            <option value="ALL">전체 서버</option>
+          </select>
+          <label class="inline-flex cursor-pointer items-center gap-1.5 rounded border border-[#252830] bg-[#181a1f] px-2.5 py-1.5 text-[#aeb4c0]">
+            <input id="onlyUnfinishedChk" type="checkbox" class="mini-chk" />
+            <span>미완료만</span>
+          </label>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button id="exportJsonBtn" type="button" class="rounded border border-[#252830] bg-[#181a1f] px-2.5 py-1.5 text-[#8b909a] hover:bg-[#22252d] hover:text-[#e8eaed]">백업</button>
+          <button id="importJsonBtn" type="button" class="rounded border border-[#252830] bg-[#181a1f] px-2.5 py-1.5 text-[#8b909a] hover:bg-[#22252d] hover:text-[#e8eaed]">복원</button>
+          <button id="manualResetBtn" type="button" class="rounded border border-[#3a2628] bg-[#1e1617] px-2.5 py-1.5 text-[#d96b6b] hover:bg-[#2b1d1f]">주간 초기화</button>
+        </div>
+      </section>
+
+      <!-- Roster Checklist Table -->
+      <section class="overflow-hidden rounded border border-[#252830] bg-[#181a1f]">
+        <!-- Desktop Header -->
+        <div class="hidden grid-cols-12 items-center border-b border-[#252830] bg-[#14161a] px-3.5 py-2 text-[11px] font-medium text-[#7c8291] md:grid">
+          <div class="col-span-3">캐릭터 (체크 시 2종 일괄 완료)</div>
+          <div class="col-span-4 pl-2">주간 레이드 1 <span class="ml-1 font-normal text-[#5b6170]">— 칸 전체 클릭으로 체크</span></div>
+          <div class="col-span-4 pl-2">주간 레이드 2</div>
+          <div class="col-span-1 text-right">획득 / 예정</div>
+        </div>
+
+        <!-- Rows -->
+        <div id="rosterContainer" class="divide-y divide-[#22252d]"></div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden px-4 py-10 text-center text-xs text-[#7c8291]">
+          표시할 캐릭터가 없습니다. 상단에서 원정대를 불러오거나 캐릭터를 추가해 주세요.
+        </div>
+      </section>
+    </div>
+
+    <!-- REWARD TABLE VIEW -->
+    <section id="rewardTableView" class="hidden">
+      <div class="rounded border border-[#252830] bg-[#181a1f]">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#252830] px-4 py-3">
+          <div>
+            <h2 class="text-sm font-semibold text-[#f1f3f5]">2부 주간 엔드 콘텐츠 골드 보상표 (2026-12-30 기준)</h2>
+            <p class="mt-0.5 text-[11px] text-[#8b909a]">캐릭터당 주 2종 · 최소 전투력 기준 입장 · 더보기 비용은 귀속 골드 우선 차감 · 7캐릭 이후 및 동료/성당은 전액 귀속</p>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[640px] border-collapse text-left text-xs">
+            <thead>
+              <tr class="border-b border-[#252830] bg-[#14161a] text-[11px] text-[#7c8291]">
+                <th class="px-4 py-2 font-medium">레이드</th>
+                <th class="px-3 py-2 font-medium">모드 · 난이도</th>
+                <th class="px-3 py-2 text-right font-medium">최소 전투력</th>
+                <th class="px-3 py-2 text-right font-medium">클리어 골드</th>
+                <th class="px-3 py-2 text-right font-medium">거래 가능</th>
+                <th class="px-3 py-2 text-right font-medium">귀속 골드</th>
+                <th class="px-3 py-2 text-right font-medium">더보기 비용</th>
+                <th class="px-4 py-2 text-right font-medium">더보기 후 순골드</th>
+              </tr>
+            </thead>
+            <tbody id="rewardTableBody" class="divide-y divide-[#22252d]"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Add Character Modal -->
+  <div id="addCharModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 p-4">
+    <div class="w-full max-w-sm rounded border border-[#2d313b] bg-[#181a1f] p-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-[#252830] pb-2.5">
+        <h3 class="text-sm font-semibold text-[#f1f3f5]">캐릭터 추가</h3>
+        <button id="closeAddCharModalBtn" type="button" class="px-1.5 text-sm text-[#8b909a] hover:text-white">×</button>
+      </div>
+      <form id="addCharForm" class="mt-3 space-y-2.5 text-xs">
+        <div>
+          <label for="newCharName" class="mb-1 block text-[#8b909a]">캐릭터명</label>
+          <input id="newCharName" type="text" required placeholder="닉네임 입력" class="w-full rounded border border-[#2d313b] bg-[#111215] px-2.5 py-1.5 text-[#e8eaed] focus:border-[#5b6170] focus:outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="newCharClass" class="mb-1 block text-[#8b909a]">직업</label>
+            <input id="newCharClass" type="text" required placeholder="예: 소서리스" class="w-full rounded border border-[#2d313b] bg-[#111215] px-2.5 py-1.5 text-[#e8eaed] focus:border-[#5b6170] focus:outline-none" />
+          </div>
+          <div>
+            <label for="newCharServer" class="mb-1 block text-[#8b909a]">서버</label>
+            <input id="newCharServer" type="text" value="루페온" class="w-full rounded border border-[#2d313b] bg-[#111215] px-2.5 py-1.5 text-[#e8eaed] focus:border-[#5b6170] focus:outline-none" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="newCharCP" class="mb-1 block text-[#8b909a]">전투력</label>
+            <input id="newCharCP" type="number" min="0" step="10" value="3500" required class="w-full rounded border border-[#2d313b] bg-[#111215] px-2.5 py-1.5 text-[#e8eaed] focus:border-[#5b6170] focus:outline-none" />
+          </div>
+          <div>
+            <label for="newCharIlvl" class="mb-1 block text-[#8b909a]">아이템 레벨</label>
+            <input id="newCharIlvl" type="text" value="1700.00" class="w-full rounded border border-[#2d313b] bg-[#111215] px-2.5 py-1.5 text-[#e8eaed] focus:border-[#5b6170] focus:outline-none" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-1.5 pt-2">
+          <button id="cancelAddCharBtn" type="button" class="rounded border border-[#2d313b] px-3 py-1.5 text-[#aeb4c0] hover:bg-[#22252d]">취소</button>
+          <button type="submit" class="rounded bg-[#e8eaed] px-3.5 py-1.5 font-semibold text-[#111215] hover:bg-white">추가</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Reset Modal -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 p-4">
+    <div class="w-full max-w-xs rounded border border-[#2d313b] bg-[#181a1f] p-4 shadow-2xl">
+      <h3 class="text-sm font-semibold text-[#f1f3f5]">주간 체크 초기화</h3>
+      <p class="mt-1.5 text-xs leading-relaxed text-[#8b909a]">모든 캐릭터의 이번 주 레이드 완료 체크를 해제합니다. 캐릭터와 레이드 구성은 유지됩니다.</p>
+      <div class="mt-4 flex justify-end gap-1.5 text-xs">
+        <button id="cancelResetBtn" type="button" class="rounded border border-[#2d313b] px-3 py-1.5 text-[#aeb4c0] hover:bg-[#22252d]">취소</button>
+        <button id="confirmResetBtn" type="button" class="rounded bg-[#d96b6b] px-3.5 py-1.5 font-semibold text-[#111215] hover:bg-[#e57c7c]">초기화</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Backup / Restore Modal -->
+  <div id="jsonModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 p-4">
+    <div class="w-full max-w-md rounded border border-[#2d313b] bg-[#181a1f] p-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-[#252830] pb-2.5">
+        <h3 id="jsonModalTitle" class="text-sm font-semibold text-[#f1f3f5]">데이터 백업</h3>
+        <button id="closeJsonModalBtn" type="button" class="px-1.5 text-sm text-[#8b909a] hover:text-white">×</button>
+      </div>
+      <p id="jsonModalDesc" class="mt-2 text-xs text-[#8b909a]"></p>
+      <textarea id="jsonTextarea" rows="8" class="mt-2.5 w-full rounded border border-[#2d313b] bg-[#111215] p-2.5 font-mono text-[11px] text-[#cfd4dc] focus:border-[#5b6170] focus:outline-none"></textarea>
+      <div class="mt-3 flex justify-end gap-1.5 text-xs">
+        <button id="cancelJsonBtn" type="button" class="rounded border border-[#2d313b] px-3 py-1.5 text-[#aeb4c0] hover:bg-[#22252d]">닫기</button>
+        <button id="actionJsonBtn" type="button" class="rounded bg-[#e8eaed] px-3.5 py-1.5 font-semibold text-[#111215] hover:bg-white">복사</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const RAID_CATALOG = [
+        { id: 'belgardin_party_nm', raidKey: 'belgardin', raidName: '벨가르딘', mode: '파티', diff: '나이트메어', minCP: 8800, total: 75000, tradeable: 75000, bound: 0, chest: 24000 },
+        { id: 'serka_party_nm', raidKey: 'serka', raidName: '세르카', mode: '파티', diff: '나이트메어', minCP: 6900, total: 64000, tradeable: 48000, bound: 16000, chest: 20480 },
+        { id: 'belgardin_party_m', raidKey: 'belgardin', raidName: '벨가르딘', mode: '파티', diff: '마스터', minCP: 5700, total: 62000, tradeable: 46500, bound: 15500, chest: 19840 },
+        { id: 'belgardin_ally_m', raidKey: 'belgardin', raidName: '벨가르딘', mode: '동료', diff: '마스터', minCP: 5700, total: 62000, tradeable: 0, bound: 62000, chest: 19840 },
+        { id: 'serka_party_m', raidKey: 'serka', raidName: '세르카', mode: '파티', diff: '마스터', minCP: 4400, total: 50000, tradeable: 25000, bound: 25000, chest: 16000 },
+        { id: 'serka_ally_m', raidKey: 'serka', raidName: '세르카', mode: '동료', diff: '마스터', minCP: 4400, total: 50000, tradeable: 0, bound: 50000, chest: 16000 },
+        { id: 'cathedral_party_m', raidKey: 'cathedral', raidName: '지평의 성당', mode: '파티', diff: '마스터', minCP: 3900, total: 50000, tradeable: 0, bound: 50000, chest: 16000 },
+        { id: 'cathedral_ally_m', raidKey: 'cathedral', raidName: '지평의 성당', mode: '동료', diff: '마스터', minCP: 3900, total: 50000, tradeable: 0, bound: 50000, chest: 16000 },
+        { id: 'belgardin_party_h', raidKey: 'belgardin', raidName: '벨가르딘', mode: '파티', diff: '하드', minCP: 3400, total: 50000, tradeable: 25000, bound: 25000, chest: 16000 },
+        { id: 'belgardin_ally_h', raidKey: 'belgardin', raidName: '벨가르딘', mode: '동료', diff: '하드', minCP: 3400, total: 50000, tradeable: 0, bound: 50000, chest: 16000 },
+        { id: 'serka_party_h', raidKey: 'serka', raidName: '세르카', mode: '파티', diff: '하드', minCP: 2650, total: 42000, tradeable: 10500, bound: 31500, chest: 13440 },
+        { id: 'serka_ally_h', raidKey: 'serka', raidName: '세르카', mode: '동료', diff: '하드', minCP: 2650, total: 42000, tradeable: 0, bound: 42000, chest: 13440 },
+        { id: 'cathedral_party_h', raidKey: 'cathedral', raidName: '지평의 성당', mode: '파티', diff: '하드', minCP: 2350, total: 40000, tradeable: 0, bound: 40000, chest: 12800 },
+        { id: 'cathedral_ally_h', raidKey: 'cathedral', raidName: '지평의 성당', mode: '동료', diff: '하드', minCP: 2350, total: 40000, tradeable: 0, bound: 40000, chest: 12800 },
+        { id: 'belgardin_ally_n', raidKey: 'belgardin', raidName: '벨가르딘', mode: '동료', diff: '노말', minCP: 2000, total: 40000, tradeable: 0, bound: 40000, chest: 12800 },
+        { id: 'serka_ally_n', raidKey: 'serka', raidName: '세르카', mode: '동료', diff: '노말', minCP: 1250, total: 30000, tradeable: 0, bound: 30000, chest: 9600 },
+        { id: 'cathedral_ally_n', raidKey: 'cathedral', raidName: '지평의 성당', mode: '동료', diff: '노말', minCP: 1000, total: 30000, tradeable: 0, bound: 30000, chest: 9600 }
+      ];
+
+      const RAID_MAP = {};
+      RAID_CATALOG.forEach((r) => { RAID_MAP[r.id] = r; });
+
+      const STORAGE_STATE_KEY = 'loa_part2_weekly_tracker_v1';
+      const STORAGE_APIKEY_KEY = 'loa_part2_api_key_v1';
+
+      const CHECK_SVG = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#111215" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 8.5 6.5 12 13 4.5"/></svg>';
+      const DASH_SVG = '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="#5fb882" stroke-width="2.5" stroke-linecap="round"><line x1="3.5" y1="8" x2="12.5" y2="8"/></svg>';
+
+      function getKstNow() {
+        const now = new Date();
+        const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+        return new Date(utcMs + 9 * 3600000);
+      }
+
+      function getCurrentWeekKey() {
+        const kst = getKstNow();
+        const shifted = new Date(kst.getTime() - 6 * 3600000);
+        const day = shifted.getDay();
+        const daysSinceWed = (day + 4) % 7;
+        const wedStart = new Date(shifted);
+        wedStart.setDate(shifted.getDate() - daysSinceWed);
+        const y = wedStart.getFullYear();
+        const m = String(wedStart.getMonth() + 1).padStart(2, '0');
+        const d = String(wedStart.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function getNextResetCountdown() {
+        const kst = getKstNow();
+        const target = new Date(kst);
+        const day = kst.getDay();
+        let daysAhead = (3 - day + 7) % 7;
+        if (daysAhead === 0 && kst.getHours() >= 6) daysAhead = 7;
+        target.setDate(kst.getDate() + daysAhead);
+        target.setHours(6, 0, 0, 0);
+        const diffMs = Math.max(0, target.getTime() - kst.getTime());
+        const d = Math.floor(diffMs / 86400000);
+        const h = Math.floor((diffMs % 86400000) / 3600000);
+        const m = Math.floor((diffMs % 3600000) / 60000);
+        return `D-${d} ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      }
+
+      function recommendTwoRaids(cp) {
+        const numericCP = Number(cp) || 0;
+        const eligible = RAID_CATALOG.filter((r) => numericCP >= r.minCP);
+        const picked = [];
+        const usedRaidKeys = new Set();
+        for (const r of eligible) {
+          if (!usedRaidKeys.has(r.raidKey)) {
+            usedRaidKeys.add(r.raidKey);
+            picked.push({ raidId: r.id, done: false, chest: false });
+            if (picked.length === 2) break;
+          }
+        }
+        while (picked.length < 2) {
+          picked.push({ raidId: '', done: false, chest: false });
+        }
+        return picked;
+      }
+
+      function calcSlotGold(slot, isGoldDesignated) {
+        if (!slot || !slot.raidId || !RAID_MAP[slot.raidId]) {
+          return { total: 0, tradeable: 0, bound: 0, chestCost: 0 };
+        }
+        const r = RAID_MAP[slot.raidId];
+        let tradeable = isGoldDesignated ? r.tradeable : 0;
+        let bound = isGoldDesignated ? r.bound : r.total;
+        const chestCost = slot.chest ? r.chest : 0;
+        if (chestCost > 0) {
+          if (bound >= chestCost) {
+            bound -= chestCost;
+          } else {
+            const rem = chestCost - bound;
+            bound = 0;
+            tradeable = Math.max(0, tradeable - rem);
+          }
+        }
+        return { total: tradeable + bound, tradeable, bound, chestCost };
+      }
+
+      function formatGold(num) {
+        return Number(num || 0).toLocaleString('ko-KR');
+      }
+
+      function createSampleRoster() {
+        const samples = [
+          { id: 'sample_1', name: '아크라시아본캐', cls: '소서리스', server: '루페온', ilvl: '1750.00', cp: 9120, isGold: true },
+          { id: 'sample_2', name: '그림자헌터', cls: '블레이드', server: '루페온', ilvl: '1725.00', cp: 6150, isGold: true },
+          { id: 'sample_3', name: '성스러운도화가', cls: '도화가', server: '루페온', ilvl: '1710.00', cp: 4680, isGold: true },
+          { id: 'sample_4', name: '화염의건슬', cls: '건슬링어', server: '루페온', ilvl: '1695.00', cp: 3520, isGold: true },
+          { id: 'sample_5', name: '단단한워로드', cls: '워로드', server: '루페온', ilvl: '1680.00', cp: 2780, isGold: true },
+          { id: 'sample_6', name: '모코코배럭', cls: '기상술사', server: '루페온', ilvl: '1660.00', cp: 1450, isGold: true }
+        ];
+        return samples.map((c) => ({ ...c, slots: recommendTwoRaids(c.cp) }));
+      }
+
+      function safeReadStorage(key) {
+        try { return window.localStorage.getItem(key); } catch (_e) { return null; }
+      }
+
+      function safeWriteStorage(key, value) {
+        try {
+          if (value === null) window.localStorage.removeItem(key);
+          else window.localStorage.setItem(key, value);
+        } catch (_e) {}
+      }
+
+      let state = {
+        weekKey: getCurrentWeekKey(),
+        isDemo: true,
+        repCharName: '',
+        filterServer: 'ALL',
+        onlyUnfinished: false,
+        editMode: false,
+        activeTab: 'checklist',
+        apiPanelOpen: true,
+        characters: createSampleRoster()
+      };
+
+      function loadState() {
+        const raw = safeReadStorage(STORAGE_STATE_KEY);
+        if (raw) {
+          try {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.characters)) {
+              state = { ...state, ...parsed, activeTab: 'checklist', editMode: false };
+            }
+          } catch (_e) {}
+        }
+        const currentWeek = getCurrentWeekKey();
+        if (state.weekKey !== currentWeek) {
+          state.weekKey = currentWeek;
+          state.characters.forEach((ch) => {
+            if (Array.isArray(ch.slots)) ch.slots.forEach((s) => { s.done = false; });
+          });
+          saveState();
+          showToast('수요일 오전 6시가 지나 주간 체크가 초기화되었습니다.', 'info');
+        }
+        const savedKey = safeReadStorage(STORAGE_APIKEY_KEY);
+        if (savedKey) document.getElementById('apiKeyInput').value = savedKey;
+        if (state.repCharName) document.getElementById('repCharInput').value = state.repCharName;
+      }
+
+      function saveState() {
+        safeWriteStorage(STORAGE_STATE_KEY, JSON.stringify({
+          weekKey: state.weekKey,
+          isDemo: state.isDemo,
+          repCharName: state.repCharName,
+          filterServer: state.filterServer,
+          onlyUnfinished: state.onlyUnfinished,
+          apiPanelOpen: state.apiPanelOpen,
+          characters: state.characters
+        }));
+      }
+
+      function showToast(message, type = 'success') {
+        const box = document.getElementById('toastBox');
+        const el = document.createElement('div');
+        const borderMap = {
+          success: 'border-[#335241] text-[#8fd9ac]',
+          error: 'border-[#593033] text-[#e89595]',
+          info: 'border-[#4a3f28] text-[#e3c37f]'
+        };
+        el.className = `pointer-events-auto rounded border bg-[#1b1d23] px-3 py-2 text-xs shadow-lg transition-opacity duration-200 ${borderMap[type] || borderMap.info}`;
+        el.textContent = message;
+        box.appendChild(el);
+        setTimeout(() => {
+          el.classList.add('opacity-0');
+          setTimeout(() => el.remove(), 250);
+        }, 2800);
+      }
+
+      function parseNumberStr(str) {
+        if (typeof str === 'number') return str;
+        if (!str) return 0;
+        const val = parseFloat(String(str).replace(/,/g, '').trim());
+        return Number.isFinite(val) ? val : 0;
+      }
+
+      async function fetchLostArkRoster() {
+        const apiKey = document.getElementById('apiKeyInput').value.trim();
+        const repName = document.getElementById('repCharInput').value.trim();
+        const saveLocal = document.getElementById('saveKeyLocalChk').checked;
+        const statusEl = document.getElementById('apiStatusText');
+        const btn = document.getElementById('fetchRosterBtn');
+        const btnText = document.getElementById('fetchBtnText');
+
+        if (!apiKey) {
+          showToast('API 키를 입력해 주세요.', 'error');
+          document.getElementById('apiKeyInput').focus();
+          return;
+        }
+        if (!repName) {
+          showToast('대표 캐릭터명을 입력해 주세요.', 'error');
+          document.getElementById('repCharInput').focus();
+          return;
+        }
+
+        safeWriteStorage(STORAGE_APIKEY_KEY, saveLocal ? apiKey : null);
+        btn.disabled = true;
+        btnText.textContent = '조회 중...';
+        statusEl.textContent = '원정대 목록 조회 중...';
+
+        const headers = {
+          'Accept': 'application/json',
+          'Authorization': `bearer ${apiKey}`
+        };
+
+        try {
+          const sibRes = await fetch(`https://developer-lostark.game.onstove.com/characters/${encodeURIComponent(repName)}/siblings`, { headers });
+          if (sibRes.status === 401) throw new Error('API 키가 올바르지 않거나 만료되었습니다 (401).');
+          if (sibRes.status === 429) throw new Error('API 요청 한도 초과입니다. 잠시 후 다시 시도해 주세요 (429).');
+          if (sibRes.status === 503) throw new Error('로스트아크 API 점검 중입니다 (503).');
+          if (!sibRes.ok) throw new Error(`API 호출 실패 (HTTP ${sibRes.status}).`);
+
+          const siblings = await sibRes.json();
+          if (!Array.isArray(siblings) || siblings.length === 0) {
+            throw new Error(`"${repName}" 캐릭터를 찾을 수 없습니다.`);
+          }
+
+          const matchedRep = siblings.find((s) => s.CharacterName === repName) || siblings[0];
+          const primaryServer = matchedRep.ServerName;
+          const serverChars = siblings
+            .filter((c) => c.ServerName === primaryServer)
+            .sort((a, b) => parseNumberStr(b.ItemAvgLevel) - parseNumberStr(a.ItemAvgLevel))
+            .slice(0, 18);
+
+          const existingMap = {};
+          state.characters.forEach((c) => { existingMap[c.name] = c; });
+
+          const fetchedCharacters = [];
+          for (let i = 0; i < serverChars.length; i++) {
+            const c = serverChars[i];
+            statusEl.textContent = `전투력 조회 중 (${i + 1}/${serverChars.length}) ${c.CharacterName}`;
+            let cp = 0;
+            try {
+              const profRes = await fetch(`https://developer-lostark.game.onstove.com/armories/characters/${encodeURIComponent(c.CharacterName)}/profiles`, { headers });
+              if (profRes.ok) {
+                const prof = await profRes.json();
+                if (prof && prof.CombatPower !== undefined && prof.CombatPower !== null) {
+                  cp = Math.round(parseNumberStr(prof.CombatPower));
+                }
+              }
+            } catch (_innerErr) {}
+
+            const prev = existingMap[c.CharacterName];
+            const isGold = prev ? prev.isGold : (i < 6);
+            const slots = (prev && !state.isDemo && Array.isArray(prev.slots) && prev.slots.length === 2)
+              ? prev.slots
+              : recommendTwoRaids(cp);
+
+            fetchedCharacters.push({
+              id: `api_${c.CharacterName}`,
+              name: c.CharacterName,
+              cls: c.CharacterClassName || '미상',
+              server: c.ServerName || primaryServer,
+              ilvl: c.ItemAvgLevel || '0.00',
+              cp,
+              isGold,
+              slots
+            });
+          }
+
+          fetchedCharacters.sort((a, b) => (b.cp - a.cp) || (parseNumberStr(b.ilvl) - parseNumberStr(a.ilvl)));
+          if (state.isDemo) {
+            fetchedCharacters.forEach((ch, idx) => { ch.isGold = idx < 6; });
+          }
+
+          state.characters = fetchedCharacters;
+          state.isDemo = false;
+          state.repCharName = repName;
+          state.filterServer = 'ALL';
+          saveState();
+          renderAll();
+
+          statusEl.textContent = `${primaryServer} ${fetchedCharacters.length}캐릭 동기화 완료`;
+          showToast(`${primaryServer} 원정대 ${fetchedCharacters.length}명을 불러왔습니다.`, 'success');
+        } catch (err) {
+          const msg = err && err.message ? err.message : '네트워크 오류가 발생했습니다.';
+          statusEl.textContent = msg;
+          showToast(msg, 'error');
+        } finally {
+          btn.disabled = false;
+          btnText.textContent = '원정대 불러오기';
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function renderRewardTable() {
+        const tbody = document.getElementById('rewardTableBody');
+        tbody.innerHTML = RAID_CATALOG.map((r) => {
+          const net = r.total - r.chest;
+          return `
+            <tr class="hover:bg-[#1e2128]">
+              <td class="px-4 py-2 font-medium text-[#e8eaed]">${escapeHtml(r.raidName)}</td>
+              <td class="px-3 py-2 text-[#cfd4dc]">
+                <span class="${r.mode === '파티' ? 'text-[#d9b15f]' : 'text-[#7aa7d9]'}">${escapeHtml(r.mode)}</span>
+                <span class="ml-1">${escapeHtml(r.diff)}</span>
+              </td>
+              <td class="px-3 py-2 text-right tabular-nums text-[#aeb4c0]">${formatGold(r.minCP)}+</td>
+              <td class="px-3 py-2 text-right font-medium tabular-nums text-[#e8eaed]">${formatGold(r.total)} G</td>
+              <td class="px-3 py-2 text-right tabular-nums ${r.tradeable > 0 ? 'text-[#d9b15f]' : 'text-[#545965]'}">${formatGold(r.tradeable)} G</td>
+              <td class="px-3 py-2 text-right tabular-nums ${r.bound > 0 ? 'text-[#7aa7d9]' : 'text-[#545965]'}">${formatGold(r.bound)} G</td>
+              <td class="px-3 py-2 text-right tabular-nums text-[#c47474]">-${formatGold(r.chest)} G</td>
+              <td class="px-4 py-2 text-right font-medium tabular-nums text-[#5fb882]">${formatGold(net)} G</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function renderServerFilter() {
+        const select = document.getElementById('filterServerSelect');
+        const servers = Array.from(new Set(state.characters.map((c) => c.server).filter(Boolean)));
+        select.innerHTML = '<option value="ALL">전체 서버</option>' +
+          servers.map((s) => `<option value="${escapeHtml(s)}" ${s === state.filterServer ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('');
+      }
+
+      function renderKpis() {
+        let earnedTrade = 0;
+        let earnedBound = 0;
+        let plannedTotal = 0;
+        let totalSlots = 0;
+        let doneSlots = 0;
+        let goldCharCount = 0;
+
+        state.characters.forEach((ch) => {
+          if (ch.isGold) goldCharCount++;
+          ch.slots.forEach((slot) => {
+            if (!slot.raidId || !RAID_MAP[slot.raidId]) return;
+            const g = calcSlotGold(slot, ch.isGold);
+            totalSlots++;
+            plannedTotal += g.total;
+            if (slot.done) {
+              doneSlots++;
+              earnedTrade += g.tradeable;
+              earnedBound += g.bound;
+            }
+          });
+        });
+
+        const earnedTotal = earnedTrade + earnedBound;
+        const remaining = Math.max(0, plannedTotal - earnedTotal);
+        const pct = totalSlots > 0 ? Math.round((doneSlots / totalSlots) * 100) : 0;
+
+        document.getElementById('kpiEarnedTotal').textContent = `${formatGold(earnedTotal)} G`;
+        document.getElementById('kpiEarnedTrade').textContent = formatGold(earnedTrade);
+        document.getElementById('kpiEarnedBound').textContent = formatGold(earnedBound);
+        document.getElementById('kpiPlannedTotal').textContent = `${formatGold(plannedTotal)} G`;
+        document.getElementById('kpiRemainingTotal').textContent = `${formatGold(remaining)} G`;
+        document.getElementById('kpiProgressCount').textContent = `${doneSlots}/${totalSlots}`;
+        document.getElementById('kpiProgressPct').textContent = `(${pct}%)`;
+        document.getElementById('kpiProgressBar').style.width = `${pct}%`;
+        document.getElementById('kpiGoldChars').textContent = String(goldCharCount);
+
+        const demoBadge = document.getElementById('demoBadge');
+        if (state.isDemo) demoBadge.classList.remove('hidden');
+        else demoBadge.classList.add('hidden');
+      }
+
+      function buildRaidOptionsHtml(selectedId, charCP) {
+        let html = '<option value="">미선택</option>';
+        const groups = [
+          { key: 'belgardin', label: '벨가르딘' },
+          { key: 'serka', label: '세르카' },
+          { key: 'cathedral', label: '지평의 성당' }
+        ];
+        groups.forEach((grp) => {
+          html += `<optgroup label="${grp.label}">`;
+          RAID_CATALOG.filter((r) => r.raidKey === grp.key).forEach((r) => {
+            const locked = charCP > 0 && charCP < r.minCP ? ' [전투력 부족]' : '';
+            const sel = r.id === selectedId ? 'selected' : '';
+            html += `<option value="${r.id}" ${sel}>${r.raidName} ${r.mode} ${r.diff} (${formatGold(r.total)}G)${locked}</option>`;
+          });
+          html += '</optgroup>';
+        });
+        return html;
+      }
+
+      function renderSlotCell(ch, slot, idx) {
+        const raid = slot.raidId ? RAID_MAP[slot.raidId] : null;
+        const g = calcSlotGold(slot, ch.isGold);
+        const underCP = raid && ch.cp > 0 && ch.cp < raid.minCP;
+
+        // Edit Mode OR empty slot -> show dropdown cleanly
+        if (state.editMode || !raid) {
+          return `
+            <div class="flex flex-col gap-1.5 rounded border border-[#282c36] bg-[#14161a] p-2">
+              <select
+                data-action="select-raid"
+                data-char-id="${escapeHtml(ch.id)}"
+                data-slot-idx="${idx}"
+                class="flat-select w-full truncate">
+                ${buildRaidOptionsHtml(slot.raidId, ch.cp)}
+              </select>
+              ${raid ? `
+                <div class="flex items-center justify-between text-[11px] text-[#7c8291]">
+                  <span>최소 전투력 ${formatGold(raid.minCP)}+</span>
+                  <span class="tabular-nums">${formatGold(g.total)}G</span>
+                </div>
+              ` : `<div class="text-[11px] text-[#5e6470]">레이드 ${idx + 1}을 선택하세요</div>`}
+            </div>
+          `;
+        }
+
+        // Default Check Mode -> Entire tile is a big, comfortable clickable checkbox!
+        return `
+          <div
+            role="checkbox"
+            aria-checked="${slot.done ? 'true' : 'false'}"
+            tabindex="0"
+            data-action="toggle-done-tile"
+            data-char-id="${escapeHtml(ch.id)}"
+            data-slot-idx="${idx}"
+            class="raid-tile ${slot.done ? 'is-done border-[#2a4235] bg-[#141c17]' : 'border-[#282c36] bg-[#1d2027] hover:border-[#3f4554] hover:bg-[#22262f]'} flex min-h-[54px] cursor-pointer select-none items-center justify-between gap-2.5 rounded-md border px-3 py-2 transition">
+            <div class="flex min-w-0 items-center gap-3">
+              <span class="check-indicator">${slot.done ? CHECK_SVG : ''}</span>
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="truncate text-[13px] font-semibold ${slot.done ? 'text-[#7f9c8a] line-through' : 'text-[#f1f3f5]'}">${escapeHtml(raid.raidName)}</span>
+                  <span class="text-[11px] ${slot.done ? 'text-[#5b7365]' : (raid.mode === '파티' ? 'text-[#d9b15f]' : 'text-[#7aa7d9]')}">${escapeHtml(raid.mode)} ${escapeHtml(raid.diff)}</span>
+                  ${underCP ? `<span class="rounded bg-[#2e1c1e] px-1 py-0.5 text-[10px] text-[#d96b6b]">전투력 부족</span>` : ''}
+                </div>
+                <div class="mt-0.5 flex items-center gap-2 text-[11px] tabular-nums">
+                  ${g.tradeable > 0 ? `<span class="${slot.done ? 'text-[#7a7054]' : 'text-[#d9b15f]'}">거래 ${formatGold(g.tradeable)}</span>` : ''}
+                  ${g.bound > 0 ? `<span class="${slot.done ? 'text-[#55697d]' : 'text-[#7aa7d9]'}">귀속 ${formatGold(g.bound)}</span>` : ''}
+                  ${g.total === 0 ? `<span class="text-[#5e6470]">0G</span>` : ''}
+                </div>
+              </div>
+            </div>
+
+            <button type="button"
+              data-action="toggle-chest"
+              data-char-id="${escapeHtml(ch.id)}"
+              data-slot-idx="${idx}"
+              title="더보기 비용 차감 (-${formatGold(raid.chest)}G)"
+              class="shrink-0 rounded border px-2 py-1 text-[11px] font-medium leading-none transition ${slot.chest ? 'border-[#6b572d] bg-[#2c2516] text-[#e3c072]' : 'border-[#2f3440] bg-[#15171c] text-[#7c8291] hover:border-[#4c5363] hover:text-[#d5dae3]'}">
+              더보기${slot.chest ? ' ✓' : ''}
+            </button>
+          </div>
+        `;
+      }
+
+      function renderEditModeBtn() {
+        const btn = document.getElementById('toggleEditModeBtn');
+        if (state.editMode) {
+          btn.textContent = '편성 완료';
+          btn.className = 'rounded border border-[#63512b] bg-[#2a2417] px-3 py-1.5 font-semibold text-[#e3c072] hover:bg-[#332c1c]';
+        } else {
+          btn.textContent = '레이드 편성';
+          btn.className = 'rounded border border-[#2d313b] bg-[#181a1f] px-3 py-1.5 font-medium text-[#cfd4dc] hover:bg-[#22252d] hover:text-white';
+        }
+      }
+
+      function renderRoster() {
+        const container = document.getElementById('rosterContainer');
+        const emptyState = document.getElementById('emptyState');
+
+        const filtered = state.characters.filter((ch) => {
+          if (state.filterServer !== 'ALL' && ch.server !== state.filterServer) return false;
+          if (state.onlyUnfinished) {
+            const activeSlots = ch.slots.filter((s) => s.raidId && RAID_MAP[s.raidId]);
+            if (activeSlots.length === 0 || activeSlots.every((s) => s.done)) return false;
+          }
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          container.innerHTML = '';
+          emptyState.classList.remove('hidden');
+          return;
+        }
+        emptyState.classList.add('hidden');
+
+        container.innerHTML = filtered.map((ch) => {
+          const activeSlots = ch.slots.filter((s) => s.raidId && RAID_MAP[s.raidId]);
+          const doneCount = activeSlots.filter((s) => s.done).length;
+          const isAllDone = activeSlots.length > 0 && doneCount === activeSlots.length;
+          const isPartial = doneCount > 0 && doneCount < activeSlots.length;
+          const keys = activeSlots.map((s) => RAID_MAP[s.raidId].raidKey);
+          const hasDupRaid = keys.length === 2 && keys[0] === keys[1];
+
+          let charPlanned = 0;
+          let charEarned = 0;
+          ch.slots.forEach((s) => {
+            const g = calcSlotGold(s, ch.isGold);
+            charPlanned += g.total;
+            if (s.done) charEarned += g.total;
+          });
+
+          return `
+            <div class="grid grid-cols-1 items-center gap-2.5 px-3.5 py-2.5 transition md:grid-cols-12 md:gap-2.5 ${isAllDone ? 'bg-[#141816]' : 'bg-[#181a1f]'}">
+              <!-- Col 1: Character Info + 1-Click All Done Checkbox -->
+              <div class="col-span-3 flex items-center justify-between gap-2">
+                <div class="flex min-w-0 items-center gap-2.5">
+                  <button type="button"
+                    data-action="toggle-char-all"
+                    data-char-id="${escapeHtml(ch.id)}"
+                    title="${isAllDone ? '이 캐릭터 전체 체크 해제' : '이 캐릭터 2종 일괄 완료'}"
+                    class="char-check-btn ${isAllDone ? 'is-all-done' : (isPartial ? 'is-partial' : '')}">
+                    ${isAllDone ? CHECK_SVG : (isPartial ? DASH_SVG : '')}
+                  </button>
+
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <button type="button"
+                        data-action="toggle-gold"
+                        data-char-id="${escapeHtml(ch.id)}"
+                        title="골드 획득 지정 (원정대 6캐릭)"
+                        class="shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-medium leading-none ${ch.isGold ? 'border-[#63512b] bg-[#2a2417] text-[#d9b15f]' : 'border-[#2a2d36] bg-[#131519] text-[#6d7380] hover:text-[#cfd4dc]'}">
+                        ${ch.isGold ? '골드' : '귀속'}
+                      </button>
+                      <span class="truncate font-semibold ${isAllDone ? 'text-[#8ba695]' : 'text-[#f1f3f5]'}">${escapeHtml(ch.name)}</span>
+                    </div>
+                    <div class="mt-0.5 flex items-center gap-1.5 text-[11px] text-[#7c8291]">
+                      <span>${escapeHtml(ch.cls)}</span>
+                      <span>·</span>
+                      ${state.editMode ? `
+                        <label class="inline-flex items-center gap-1">
+                          <span>전투력</span>
+                          <input type="number"
+                            min="0" step="10"
+                            value="${ch.cp}"
+                            data-action="edit-cp"
+                            data-char-id="${escapeHtml(ch.id)}"
+                            class="w-14 rounded border border-[#3a3f4d] bg-[#111215] px-1 py-0 text-right text-[11px] font-medium tabular-nums text-[#e8eaed] focus:border-[#6c7385] focus:outline-none" />
+                        </label>
+                      ` : `<span class="tabular-nums">전투력 ${formatGold(ch.cp)}</span>`}
+                    </div>
+                    ${hasDupRaid ? `<div class="mt-0.5 text-[10px] text-[#d9b15f]">동일 레이드 중복 선택</div>` : ''}
+                  </div>
+                </div>
+
+                ${state.editMode ? `
+                  <button type="button"
+                    data-action="delete-char"
+                    data-char-id="${escapeHtml(ch.id)}"
+                    title="캐릭터 삭제"
+                    class="rounded px-1.5 py-0.5 text-xs text-[#7c8291] hover:bg-[#2a1d1f] hover:text-[#d96b6b] md:hidden">삭제</button>
+                ` : ''}
+              </div>
+
+              <!-- Col 2: Raid 1 -->
+              <div class="col-span-4">
+                ${renderSlotCell(ch, ch.slots[0], 0)}
+              </div>
+
+              <!-- Col 3: Raid 2 -->
+              <div class="col-span-4">
+                ${renderSlotCell(ch, ch.slots[1], 1)}
+              </div>
+
+              <!-- Col 4: Row Sum & Delete -->
+              <div class="col-span-1 flex items-center justify-between border-t border-[#22252d] pt-2 text-right md:flex-col md:items-end md:justify-center md:border-t-0 md:pt-0">
+                <div class="tabular-nums leading-tight">
+                  <div class="text-xs font-semibold ${isAllDone ? 'text-[#5fb882]' : 'text-[#e8eaed]'}">${formatGold(charEarned)}</div>
+                  <div class="text-[10px] text-[#6d7380]">/ ${formatGold(charPlanned)}</div>
+                </div>
+                ${state.editMode ? `
+                  <button type="button"
+                    data-action="delete-char"
+                    data-char-id="${escapeHtml(ch.id)}"
+                    title="캐릭터 삭제"
+                    class="mt-1 hidden rounded border border-[#3a2628] px-1.5 py-0.5 text-[10px] text-[#d96b6b] hover:bg-[#2a1d1f] md:inline-block">삭제</button>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderTabs() {
+        const chkView = document.getElementById('checklistView');
+        const tblView = document.getElementById('rewardTableView');
+        const tabChk = document.getElementById('tabChecklist');
+        const tabTbl = document.getElementById('tabRewardTable');
+
+        if (state.activeTab === 'checklist') {
+          chkView.classList.remove('hidden');
+          tblView.classList.add('hidden');
+          tabChk.className = 'rounded px-2.5 py-1 font-semibold text-[#f1f3f5] bg-[#252830]';
+          tabTbl.className = 'rounded px-2.5 py-1 text-[#8b909a] hover:text-[#e8eaed]';
+        } else {
+          chkView.classList.add('hidden');
+          tblView.classList.remove('hidden');
+          tabTbl.className = 'rounded px-2.5 py-1 font-semibold text-[#f1f3f5] bg-[#252830]';
+          tabChk.className = 'rounded px-2.5 py-1 text-[#8b909a] hover:text-[#e8eaed]';
+        }
+      }
+
+      function renderApiPanel() {
+        const body = document.getElementById('apiPanelBody');
+        const text = document.getElementById('toggleApiPanelText');
+        if (state.apiPanelOpen) {
+          body.classList.remove('hidden');
+          text.textContent = 'API 연동 접기';
+        } else {
+          body.classList.add('hidden');
+          text.textContent = 'API 연동 열기';
+        }
+      }
+
+      function renderAll() {
+        renderApiPanel();
+        renderTabs();
+        renderEditModeBtn();
+        renderServerFilter();
+        renderKpis();
+        renderRoster();
+        document.getElementById('onlyUnfinishedChk').checked = state.onlyUnfinished;
+      }
+
+      // Event Listeners
+      document.getElementById('tabChecklist').addEventListener('click', () => {
+        state.activeTab = 'checklist';
+        renderTabs();
+      });
+
+      document.getElementById('tabRewardTable').addEventListener('click', () => {
+        state.activeTab = 'rewards';
+        renderTabs();
+      });
+
+      document.getElementById('toggleApiPanelBtn').addEventListener('click', () => {
+        state.apiPanelOpen = !state.apiPanelOpen;
+        saveState();
+        renderApiPanel();
+      });
+
+      document.getElementById('toggleEditModeBtn').addEventListener('click', () => {
+        state.editMode = !state.editMode;
+        renderEditModeBtn();
+        renderRoster();
+      });
+
+      document.getElementById('toggleKeyVisBtn').addEventListener('click', () => {
+        const input = document.getElementById('apiKeyInput');
+        const btn = document.getElementById('toggleKeyVisBtn');
+        if (input.type === 'password') {
+          input.type = 'text';
+          btn.textContent = '숨김';
+        } else {
+          input.type = 'password';
+          btn.textContent = '보기';
+        }
+      });
+
+      document.getElementById('clearKeyBtn').addEventListener('click', () => {
+        document.getElementById('apiKeyInput').value = '';
+        safeWriteStorage(STORAGE_APIKEY_KEY, null);
+        showToast('저장된 API 키를 삭제했습니다.', 'info');
+      });
+
+      document.getElementById('fetchRosterBtn').addEventListener('click', fetchLostArkRoster);
+
+      document.getElementById('repCharInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          fetchLostArkRoster();
+        }
+      });
+
+      document.getElementById('filterServerSelect').addEventListener('change', (e) => {
+        state.filterServer = e.target.value;
+        saveState();
+        renderRoster();
+      });
+
+      document.getElementById('onlyUnfinishedChk').addEventListener('change', (e) => {
+        state.onlyUnfinished = e.target.checked;
+        saveState();
+        renderRoster();
+      });
+
+      document.getElementById('autoRecommendAllBtn').addEventListener('click', () => {
+        state.characters.forEach((ch) => { ch.slots = recommendTwoRaids(ch.cp); });
+        saveState();
+        renderAll();
+        showToast('전투력 기준으로 최상위 2종 레이드를 배치했습니다.', 'success');
+      });
+
+      const rosterEl = document.getElementById('rosterContainer');
+
+      rosterEl.addEventListener('change', (e) => {
+        const target = e.target;
+        const action = target.dataset.action;
+        if (!action) return;
+        const ch = state.characters.find((c) => c.id === target.dataset.charId);
+        if (!ch) return;
+
+        if (action === 'select-raid') {
+          const idx = Number(target.dataset.slotIdx);
+          ch.slots[idx].raidId = target.value;
+          if (!target.value) {
+            ch.slots[idx].done = false;
+            ch.slots[idx].chest = false;
+          }
+          saveState();
+          renderKpis();
+          renderRoster();
+        } else if (action === 'edit-cp') {
+          ch.cp = Math.max(0, Math.round(Number(target.value) || 0));
+          saveState();
+          renderRoster();
+        }
+      });
+
+      rosterEl.addEventListener('click', (e) => {
+        // 1. Check inner action buttons first (chest, gold, delete, char-all)
+        const btn = e.target.closest('button[data-action]');
+        if (btn) {
+          e.stopPropagation();
+          const action = btn.dataset.action;
+          const idx = state.characters.findIndex((c) => c.id === btn.dataset.charId);
+          if (idx === -1) return;
+
+          if (action === 'toggle-chest') {
+            const slotIdx = Number(btn.dataset.slotIdx);
+            state.characters[idx].slots[slotIdx].chest = !state.characters[idx].slots[slotIdx].chest;
+            saveState();
+            renderKpis();
+            renderRoster();
+          } else if (action === 'toggle-char-all') {
+            const ch = state.characters[idx];
+            const active = ch.slots.filter((s) => s.raidId && RAID_MAP[s.raidId]);
+            if (active.length === 0) return;
+            const shouldCheck = !active.every((s) => s.done);
+            active.forEach((s) => { s.done = shouldCheck; });
+            saveState();
+            renderKpis();
+            renderRoster();
+          } else if (action === 'toggle-gold') {
+            const ch = state.characters[idx];
+            if (!ch.isGold && state.characters.filter((c) => c.isGold).length >= 6) {
+              showToast('골드 획득 지정은 원정대당 최대 6캐릭터까지 가능합니다.', 'error');
+              return;
+            }
+            ch.isGold = !ch.isGold;
+            saveState();
+            renderKpis();
+            renderRoster();
+          } else if (action === 'delete-char') {
+            const removedName = state.characters[idx].name;
+            state.characters.splice(idx, 1);
+            saveState();
+            renderAll();
+            showToast(`${removedName} 캐릭터를 삭제했습니다.`, 'info');
+          }
+          return;
+        }
+
+        // 2. Full clickable raid tile toggle
+        const tile = e.target.closest('[data-action="toggle-done-tile"]');
+        if (tile) {
+          const ch = state.characters.find((c) => c.id === tile.dataset.charId);
+          if (!ch) return;
+          const slotIdx = Number(tile.dataset.slotIdx);
+          ch.slots[slotIdx].done = !ch.slots[slotIdx].done;
+          saveState();
+          renderKpis();
+          renderRoster();
+        }
+      });
+
+      // Keyboard Space/Enter support for full clickable raid tiles
+      rosterEl.addEventListener('keydown', (e) => {
+        if (e.key !== ' ' && e.key !== 'Enter') return;
+        const tile = e.target.closest('[data-action="toggle-done-tile"]');
+        if (!tile || e.target.tagName === 'BUTTON') return;
+        e.preventDefault();
+        const ch = state.characters.find((c) => c.id === tile.dataset.charId);
+        if (!ch) return;
+        const slotIdx = Number(tile.dataset.slotIdx);
+        ch.slots[slotIdx].done = !ch.slots[slotIdx].done;
+        saveState();
+        renderKpis();
+        renderRoster();
+      });
+
+      // Add Character Modal
+      const addCharModal = document.getElementById('addCharModal');
+      function openAddCharModal() {
+        addCharModal.classList.remove('hidden');
+        addCharModal.classList.add('flex');
+        document.getElementById('newCharName').focus();
+      }
+      function closeAddCharModal() {
+        addCharModal.classList.add('hidden');
+        addCharModal.classList.remove('flex');
+        document.getElementById('addCharForm').reset();
+      }
+
+      document.getElementById('addCharBtn').addEventListener('click', openAddCharModal);
+      document.getElementById('closeAddCharModalBtn').addEventListener('click', closeAddCharModal);
+      document.getElementById('cancelAddCharBtn').addEventListener('click', closeAddCharModal);
+
+      document.getElementById('addCharForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('newCharName').value.trim();
+        const cls = document.getElementById('newCharClass').value.trim() || '모험가';
+        const server = document.getElementById('newCharServer').value.trim() || '루페온';
+        const cp = Math.max(0, Math.round(Number(document.getElementById('newCharCP').value) || 0));
+        const ilvl = document.getElementById('newCharIlvl').value.trim() || '1640.00';
+        if (!name) return;
+
+        const goldCount = state.characters.filter((c) => c.isGold).length;
+        state.characters.push({
+          id: `manual_${Date.now()}`,
+          name,
+          cls,
+          server,
+          ilvl,
+          cp,
+          isGold: goldCount < 6,
+          slots: recommendTwoRaids(cp)
+        });
+        state.isDemo = false;
+        saveState();
+        closeAddCharModal();
+        renderAll();
+        showToast(`${name} 캐릭터를 추가했습니다.`, 'success');
+      });
+
+      // Reset Modal
+      const resetModal = document.getElementById('resetModal');
+      function openResetModal() {
+        resetModal.classList.remove('hidden');
+        resetModal.classList.add('flex');
+      }
+      function closeResetModal() {
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+      }
+
+      document.getElementById('manualResetBtn').addEventListener('click', openResetModal);
+      document.getElementById('cancelResetBtn').addEventListener('click', closeResetModal);
+      document.getElementById('confirmResetBtn').addEventListener('click', () => {
+        state.characters.forEach((ch) => { ch.slots.forEach((s) => { s.done = false; }); });
+        state.weekKey = getCurrentWeekKey();
+        saveState();
+        closeResetModal();
+        renderAll();
+        showToast('주간 체크를 초기화했습니다.', 'success');
+      });
+
+      // Backup / Restore Modal
+      const jsonModal = document.getElementById('jsonModal');
+      const jsonTextarea = document.getElementById('jsonTextarea');
+      const jsonModalTitle = document.getElementById('jsonModalTitle');
+      const jsonModalDesc = document.getElementById('jsonModalDesc');
+      const actionJsonBtn = document.getElementById('actionJsonBtn');
+      let jsonModalMode = 'export';
+
+      function openJsonModal(mode) {
+        jsonModalMode = mode;
+        if (mode === 'export') {
+          jsonModalTitle.textContent = '데이터 백업 (JSON)';
+          jsonModalDesc.textContent = '아래 JSON을 복사해 두면 다른 브라우저에서 그대로 복원할 수 있습니다. (API 키 제외)';
+          jsonTextarea.value = JSON.stringify({
+            weekKey: state.weekKey,
+            repCharName: state.repCharName,
+            characters: state.characters
+          }, null, 2);
+          jsonTextarea.readOnly = true;
+          actionJsonBtn.textContent = '복사';
+        } else {
+          jsonModalTitle.textContent = '데이터 복원 (JSON)';
+          jsonModalDesc.textContent = '백업해 둔 JSON을 붙여넣고 복원 버튼을 눌러주세요.';
+          jsonTextarea.value = '';
+          jsonTextarea.readOnly = false;
+          actionJsonBtn.textContent = '복원';
+        }
+        jsonModal.classList.remove('hidden');
+        jsonModal.classList.add('flex');
+      }
+
+      function closeJsonModal() {
+        jsonModal.classList.add('hidden');
+        jsonModal.classList.remove('flex');
+      }
+
+      document.getElementById('exportJsonBtn').addEventListener('click', () => openJsonModal('export'));
+      document.getElementById('importJsonBtn').addEventListener('click', () => openJsonModal('import'));
+      document.getElementById('closeJsonModalBtn').addEventListener('click', closeJsonModal);
+      document.getElementById('cancelJsonBtn').addEventListener('click', closeJsonModal);
+
+      actionJsonBtn.addEventListener('click', () => {
+        if (jsonModalMode === 'export') {
+          const text = jsonTextarea.value;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text)
+              .then(() => showToast('백업 데이터를 복사했습니다.', 'success'))
+              .catch(() => {
+                jsonTextarea.select();
+                document.execCommand('copy');
+                showToast('백업 데이터를 복사했습니다.', 'success');
+              });
+          } else {
+            jsonTextarea.select();
+            document.execCommand('copy');
+            showToast('백업 데이터를 복사했습니다.', 'success');
+          }
+        } else {
+          try {
+            const parsed = JSON.parse(jsonTextarea.value);
+            if (!parsed || !Array.isArray(parsed.characters)) throw new Error();
+            state.characters = parsed.characters;
+            if (parsed.repCharName) {
+              state.repCharName = parsed.repCharName;
+              document.getElementById('repCharInput').value = parsed.repCharName;
+            }
+            state.isDemo = false;
+            saveState();
+            closeJsonModal();
+            renderAll();
+            showToast(`${state.characters.length}캐릭 데이터를 복원했습니다.`, 'success');
+          } catch (_err) {
+            showToast('올바른 JSON 형식이 아닙니다.', 'error');
+          }
+        }
+      });
+
+      function updateCountdown() {
+        document.getElementById('resetCountdown').textContent = getNextResetCountdown();
+      }
+
+      loadState();
+      renderRewardTable();
+      renderAll();
+      updateCountdown();
+      setInterval(updateCountdown, 60000);
+    })();
+  </script>
+</body>
+</html>
