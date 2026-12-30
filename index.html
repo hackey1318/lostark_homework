@@ -145,7 +145,7 @@
     <section id="apiPanelBody" class="mb-3 rounded border border-[#252830] bg-[#181a1f] px-3.5 py-2.5">
       <div class="flex flex-col gap-2 md:flex-row md:items-center">
         <div class="relative flex-1">
-          <input id="apiKeyInput" type="password" placeholder="로스트아크 Open API 키 붙여넣기 (브라우저 로컬에만 저장)" class="w-full rounded border border-[#2d313b] bg-[#111215] py-1.5 pl-2.5 pr-24 text-xs text-[#e8eaed] placeholder-[#5e6470] focus:border-[#5b6170] focus:outline-none" />
+          <input id="apiKeyInput" type="password" placeholder="로스트아크 Open API 키 붙여넣기 (키 1개로 모든 계정 조회 · 로컬 저장)" class="w-full rounded border border-[#2d313b] bg-[#111215] py-1.5 pl-2.5 pr-24 text-xs text-[#e8eaed] placeholder-[#5e6470] focus:border-[#5b6170] focus:outline-none" />
           <div class="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-1 text-[11px]">
             <button id="toggleKeyVisBtn" type="button" class="rounded px-1.5 py-0.5 text-[#8b909a] hover:bg-[#252830] hover:text-[#e8eaed]">보기</button>
             <button id="clearKeyBtn" type="button" class="rounded px-1.5 py-0.5 text-[#8b909a] hover:bg-[#2f1f21] hover:text-[#d96b6b]">삭제</button>
@@ -160,16 +160,44 @@
       </div>
 
       <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#7c8291]">
-        <label class="inline-flex cursor-pointer items-center gap-1.5">
-          <input id="saveKeyLocalChk" type="checkbox" checked class="mini-chk" />
-          <span>이 브라우저에 API 키 저장</span>
-        </label>
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="inline-flex cursor-pointer items-center gap-1.5">
+            <input id="saveKeyLocalChk" type="checkbox" checked class="mini-chk" />
+            <span>이 브라우저에 API 키 저장 (모든 계정 공용)</span>
+          </label>
+          <span class="text-[#5e6470]">·</span>
+          <span>대상 계정: <strong id="apiTargetAccountLabel" class="font-medium text-[#cfd4dc]">계정 1</strong></span>
+        </div>
         <span id="apiStatusText" class="text-[#8b909a]"></span>
       </div>
     </section>
 
     <!-- CHECKLIST VIEW -->
     <div id="checklistView" class="space-y-3">
+      <!-- Multi-Account Switcher Bar -->
+      <section class="flex flex-wrap items-center justify-between gap-2 rounded border border-[#252830] bg-[#181a1f] px-3 py-2 text-xs">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <div id="accountTabsContainer" class="flex flex-wrap items-center gap-1.5"></div>
+          <button id="addAccountBtn" type="button" class="rounded border border-dashed border-[#363b47] px-2.5 py-1 text-[11px] text-[#9aa0ac] transition hover:border-[#606778] hover:bg-[#22252d] hover:text-[#f1f3f5]">
+            + 계정 추가
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-[11px]">
+          <div id="allAccountsSummary" class="hidden items-center gap-1.5 rounded bg-[#131519] px-2.5 py-1 text-[#8b909a]">
+            <span>전체 계정 합계</span>
+            <strong id="allAccEarnedTotal" class="tabular-nums text-[#5fb882]">0 G</strong>
+            <span class="text-[#5e6470]">/</span>
+            <span id="allAccPlannedTotal" class="tabular-nums text-[#cfd4dc]">0 G</span>
+            <span class="text-[#5e6470]">·</span>
+            <span id="allAccProgress" class="tabular-nums text-[#aeb4c0]">0/0</span>
+          </div>
+          <div class="flex items-center gap-1">
+            <button id="renameAccountBtn" type="button" class="rounded border border-[#2a2d36] bg-[#14161a] px-2 py-1 text-[11px] text-[#9aa0ac] hover:bg-[#22252d] hover:text-[#e8eaed]">이름 변경</button>
+            <button id="deleteAccountBtn" type="button" class="hidden rounded border border-[#3a2628] bg-[#1a1415] px-2 py-1 text-[11px] text-[#d96b6b] hover:bg-[#2b1d1f]">계정 삭제</button>
+          </div>
+        </div>
+      </section>
       <!-- Single-Row Compact Summary Bar -->
       <section class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded border border-[#252830] bg-[#181a1f] px-4 py-2.5 text-xs">
         <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5">
@@ -209,6 +237,7 @@
           <button id="toggleEditModeBtn" type="button" class="rounded border border-[#2d313b] bg-[#181a1f] px-3 py-1.5 font-medium text-[#cfd4dc] hover:bg-[#22252d] hover:text-white">레이드 편성</button>
           <button id="addCharBtn" type="button" class="rounded border border-[#2d313b] bg-[#181a1f] px-2.5 py-1.5 text-[#cfd4dc] hover:bg-[#22252d] hover:text-white">+ 캐릭터 추가</button>
           <button id="autoRecommendAllBtn" type="button" class="rounded border border-[#2d313b] bg-[#181a1f] px-2.5 py-1.5 text-[#cfd4dc] hover:bg-[#22252d] hover:text-white">전투력 자동배치</button>
+          <button id="autoGoldTop6Btn" type="button" title="전투력 상위 6캐릭을 골드로 지정하고 나머지는 전부 귀속으로 설정" class="rounded border border-[#2d313b] bg-[#181a1f] px-2.5 py-1.5 text-[#cfd4dc] hover:bg-[#22252d] hover:text-white">상위 6캐릭 골드</button>
           <select id="filterServerSelect" class="flat-select py-1.5">
             <option value="ALL">전체 서버</option>
           </select>
@@ -317,12 +346,49 @@
 
   <!-- Confirm Reset Modal -->
   <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 p-4">
-    <div class="w-full max-w-xs rounded border border-[#2d313b] bg-[#181a1f] p-4 shadow-2xl">
+    <div class="w-full max-w-sm rounded border border-[#2d313b] bg-[#181a1f] p-4 shadow-2xl">
       <h3 class="text-sm font-semibold text-[#f1f3f5]">주간 체크 초기화</h3>
-      <p class="mt-1.5 text-xs leading-relaxed text-[#8b909a]">모든 캐릭터의 이번 주 레이드 완료 체크를 해제합니다. 캐릭터와 레이드 구성은 유지됩니다.</p>
-      <div class="mt-4 flex justify-end gap-1.5 text-xs">
+      <p id="resetModalDesc" class="mt-1.5 text-xs leading-relaxed text-[#8b909a]">현재 계정의 이번 주 레이드 완료 체크를 해제합니다. 캐릭터와 레이드 구성은 유지됩니다.</p>
+      <div class="mt-4 flex flex-wrap justify-end gap-1.5 text-xs">
         <button id="cancelResetBtn" type="button" class="rounded border border-[#2d313b] px-3 py-1.5 text-[#aeb4c0] hover:bg-[#22252d]">취소</button>
-        <button id="confirmResetBtn" type="button" class="rounded bg-[#d96b6b] px-3.5 py-1.5 font-semibold text-[#111215] hover:bg-[#e57c7c]">초기화</button>
+        <button id="confirmResetBtn" type="button" class="rounded bg-[#d96b6b] px-3 py-1.5 font-semibold text-[#111215] hover:bg-[#e57c7c]">현재 계정 초기화</button>
+        <button id="confirmResetAllBtn" type="button" class="hidden rounded border border-[#593033] bg-[#2a191b] px-3 py-1.5 font-semibold text-[#e89595] hover:bg-[#382023]">전체 계정 초기화</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Rename Account Modal -->
+  <div id="accountModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 p-4">
+    <div class="w-full max-w-sm rounded border border-[#2d313b] bg-[#181a1f] p-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-[#252830] pb-2.5">
+        <h3 id="accountModalTitle" class="text-sm font-semibold text-[#f1f3f5]">계정 추가</h3>
+        <button id="closeAccountModalBtn" type="button" class="px-1.5 text-sm text-[#8b909a] hover:text-white">×</button>
+      </div>
+      <form id="accountForm" class="mt-3 space-y-2.5 text-xs">
+        <div>
+          <label for="accountLabelInput" class="mb-1 block text-[#8b909a]">계정 이름</label>
+          <input id="accountLabelInput" type="text" required maxlength="24" placeholder="예: 본계정, 부계정 1" class="w-full rounded border border-[#2d313b] bg-[#111215] px-2.5 py-1.5 text-[#e8eaed] focus:border-[#5b6170] focus:outline-none" />
+        </div>
+        <div id="accountRepCharField">
+          <label for="accountRepCharInput" class="mb-1 block text-[#8b909a]">대표 캐릭터명 <span class="text-[#5e6470]">(선택 · 입력 시 바로 조회)</span></label>
+          <input id="accountRepCharInput" type="text" placeholder="비워두면 나중에 불러오기 가능" class="w-full rounded border border-[#2d313b] bg-[#111215] px-2.5 py-1.5 text-[#e8eaed] focus:border-[#5b6170] focus:outline-none" />
+        </div>
+        <div class="flex justify-end gap-1.5 pt-2">
+          <button id="cancelAccountModalBtn" type="button" class="rounded border border-[#2d313b] px-3 py-1.5 text-[#aeb4c0] hover:bg-[#22252d]">취소</button>
+          <button id="submitAccountModalBtn" type="submit" class="rounded bg-[#e8eaed] px-3.5 py-1.5 font-semibold text-[#111215] hover:bg-white">추가</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Delete Account Modal -->
+  <div id="deleteAccountModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 p-4">
+    <div class="w-full max-w-xs rounded border border-[#2d313b] bg-[#181a1f] p-4 shadow-2xl">
+      <h3 class="text-sm font-semibold text-[#f1f3f5]">계정 삭제</h3>
+      <p id="deleteAccountModalDesc" class="mt-1.5 text-xs leading-relaxed text-[#8b909a]">선택한 계정과 해당 계정의 캐릭터/체크 기록을 삭제합니다.</p>
+      <div class="mt-4 flex justify-end gap-1.5 text-xs">
+        <button id="cancelDeleteAccountBtn" type="button" class="rounded border border-[#2d313b] px-3 py-1.5 text-[#aeb4c0] hover:bg-[#22252d]">취소</button>
+        <button id="confirmDeleteAccountBtn" type="button" class="rounded bg-[#d96b6b] px-3.5 py-1.5 font-semibold text-[#111215] hover:bg-[#e57c7c]">삭제</button>
       </div>
     </div>
   </div>
@@ -464,6 +530,74 @@
         return samples.map((c) => ({ ...c, slots: recommendTwoRaids(c.cp) }));
       }
 
+      function createAccountObj(id, label, options = {}) {
+        return {
+          id,
+          label: String(label || '계정 1').trim() || '계정 1',
+          isDemo: Boolean(options.isDemo),
+          repCharName: String(options.repCharName || ''),
+          filterServer: String(options.filterServer || 'ALL'),
+          onlyUnfinished: Boolean(options.onlyUnfinished),
+          characters: Array.isArray(options.characters) ? options.characters : []
+        };
+      }
+
+      const MAX_GOLD_CHARS = 6;
+
+      function enforceGoldLimit(characters, maxGold = MAX_GOLD_CHARS) {
+        if (!Array.isArray(characters)) return characters;
+        let goldCount = 0;
+        characters.forEach((ch) => {
+          if (ch.isGold) {
+            if (goldCount < maxGold) {
+              goldCount++;
+            } else {
+              ch.isGold = false;
+            }
+          }
+        });
+        return characters;
+      }
+
+      function assignTopGoldChars(characters, maxGold = MAX_GOLD_CHARS) {
+        if (!Array.isArray(characters)) return;
+        const rankedIds = new Set(
+          [...characters]
+            .sort((a, b) => (b.cp - a.cp) || (parseNumberStr(b.ilvl) - parseNumberStr(a.ilvl)))
+            .slice(0, maxGold)
+            .map((c) => c.id)
+        );
+        characters.forEach((ch) => {
+          ch.isGold = rankedIds.has(ch.id);
+        });
+      }
+
+      function normalizeAccount(raw, fallbackIdx) {
+        if (!raw || typeof raw !== 'object') {
+          return createAccountObj(`acc_${Date.now()}_${fallbackIdx}`, `계정 ${fallbackIdx + 1}`);
+        }
+        const chars = Array.isArray(raw.characters) ? raw.characters.map((ch) => ({
+          ...ch,
+          cp: Math.max(0, Math.round(Number(ch.cp) || 0)),
+          isGold: Boolean(ch.isGold),
+          slots: Array.isArray(ch.slots) && ch.slots.length === 2
+            ? ch.slots.map((s) => ({ raidId: s.raidId || '', done: Boolean(s.done), chest: Boolean(s.chest) }))
+            : recommendTwoRaids(ch.cp)
+        })) : [];
+        enforceGoldLimit(chars);
+        return createAccountObj(
+          String(raw.id || `acc_${Date.now()}_${fallbackIdx}`),
+          raw.label || (raw.repCharName ? `${raw.repCharName}` : `계정 ${fallbackIdx + 1}`),
+          {
+            isDemo: Boolean(raw.isDemo),
+            repCharName: raw.repCharName || '',
+            filterServer: raw.filterServer || 'ALL',
+            onlyUnfinished: Boolean(raw.onlyUnfinished),
+            characters: chars
+          }
+        );
+      }
+
       function safeReadStorage(key) {
         try { return window.localStorage.getItem(key); } catch (_e) { return null; }
       }
@@ -476,50 +610,125 @@
       }
 
       let state = {
+        version: 2,
         weekKey: getCurrentWeekKey(),
-        isDemo: true,
-        repCharName: '',
-        filterServer: 'ALL',
-        onlyUnfinished: false,
         editMode: false,
         activeTab: 'checklist',
         apiPanelOpen: true,
-        characters: createSampleRoster()
+        activeAccountId: 'acc_1',
+        accounts: [
+          createAccountObj('acc_1', '계정 1', {
+            isDemo: true,
+            characters: createSampleRoster()
+          })
+        ]
       };
+
+      function getActiveAccount() {
+        let acc = state.accounts.find((a) => a.id === state.activeAccountId);
+        if (!acc) {
+          if (state.accounts.length === 0) {
+            state.accounts.push(createAccountObj('acc_1', '계정 1'));
+          }
+          acc = state.accounts[0];
+          state.activeAccountId = acc.id;
+        }
+        return acc;
+      }
+
+      function calcAccountStats(acc) {
+        let earnedTrade = 0;
+        let earnedBound = 0;
+        let plannedTotal = 0;
+        let totalSlots = 0;
+        let doneSlots = 0;
+        let goldCharCount = 0;
+
+        (acc.characters || []).forEach((ch) => {
+          if (ch.isGold) goldCharCount++;
+          (ch.slots || []).forEach((slot) => {
+            if (!slot.raidId || !RAID_MAP[slot.raidId]) return;
+            const g = calcSlotGold(slot, ch.isGold);
+            totalSlots++;
+            plannedTotal += g.total;
+            if (slot.done) {
+              doneSlots++;
+              earnedTrade += g.tradeable;
+              earnedBound += g.bound;
+            }
+          });
+        });
+
+        return {
+          earnedTrade,
+          earnedBound,
+          earnedTotal: earnedTrade + earnedBound,
+          plannedTotal,
+          totalSlots,
+          doneSlots,
+          goldCharCount
+        };
+      }
 
       function loadState() {
         const raw = safeReadStorage(STORAGE_STATE_KEY);
         if (raw) {
           try {
             const parsed = JSON.parse(raw);
-            if (parsed && Array.isArray(parsed.characters)) {
-              state = { ...state, ...parsed, activeTab: 'checklist', editMode: false };
+            if (parsed && Array.isArray(parsed.accounts) && parsed.accounts.length > 0) {
+              state.version = 2;
+              state.weekKey = parsed.weekKey || getCurrentWeekKey();
+              state.apiPanelOpen = parsed.apiPanelOpen !== undefined ? Boolean(parsed.apiPanelOpen) : true;
+              state.accounts = parsed.accounts.map((a, i) => normalizeAccount(a, i));
+              state.activeAccountId = state.accounts.some((a) => a.id === parsed.activeAccountId)
+                ? parsed.activeAccountId
+                : state.accounts[0].id;
+            } else if (parsed && Array.isArray(parsed.characters)) {
+              // Migrate legacy v1 single-account state seamlessly
+              state.version = 2;
+              state.weekKey = parsed.weekKey || getCurrentWeekKey();
+              state.apiPanelOpen = parsed.apiPanelOpen !== undefined ? Boolean(parsed.apiPanelOpen) : true;
+              const migrated = normalizeAccount({
+                id: 'acc_1',
+                label: parsed.repCharName ? parsed.repCharName : '계정 1',
+                isDemo: Boolean(parsed.isDemo),
+                repCharName: parsed.repCharName || '',
+                filterServer: parsed.filterServer || 'ALL',
+                onlyUnfinished: Boolean(parsed.onlyUnfinished),
+                characters: parsed.characters
+              }, 0);
+              state.accounts = [migrated];
+              state.activeAccountId = migrated.id;
+              saveState();
             }
           } catch (_e) {}
         }
+
         const currentWeek = getCurrentWeekKey();
         if (state.weekKey !== currentWeek) {
           state.weekKey = currentWeek;
-          state.characters.forEach((ch) => {
-            if (Array.isArray(ch.slots)) ch.slots.forEach((s) => { s.done = false; });
+          state.accounts.forEach((acc) => {
+            acc.characters.forEach((ch) => {
+              if (Array.isArray(ch.slots)) ch.slots.forEach((s) => { s.done = false; });
+            });
           });
           saveState();
-          showToast('수요일 오전 6시가 지나 주간 체크가 초기화되었습니다.', 'info');
+          showToast('수요일 오전 6시가 지나 모든 계정의 주간 체크가 초기화되었습니다.', 'info');
         }
+
         const savedKey = safeReadStorage(STORAGE_APIKEY_KEY);
         if (savedKey) document.getElementById('apiKeyInput').value = savedKey;
-        if (state.repCharName) document.getElementById('repCharInput').value = state.repCharName;
+        const activeAcc = getActiveAccount();
+        document.getElementById('repCharInput').value = activeAcc.repCharName || '';
       }
 
       function saveState() {
         safeWriteStorage(STORAGE_STATE_KEY, JSON.stringify({
+          version: 2,
           weekKey: state.weekKey,
-          isDemo: state.isDemo,
-          repCharName: state.repCharName,
-          filterServer: state.filterServer,
-          onlyUnfinished: state.onlyUnfinished,
           apiPanelOpen: state.apiPanelOpen,
-          characters: state.characters
+          activeAccountId: state.activeAccountId,
+          accounts: state.accounts
         }));
       }
 
@@ -547,7 +756,10 @@
         return Number.isFinite(val) ? val : 0;
       }
 
-      async function fetchLostArkRoster() {
+      async function fetchLostArkRoster(targetAccountId) {
+        const targetAcc = targetAccountId
+          ? state.accounts.find((a) => a.id === targetAccountId) || getActiveAccount()
+          : getActiveAccount();
         const apiKey = document.getElementById('apiKeyInput').value.trim();
         const repName = document.getElementById('repCharInput').value.trim();
         const saveLocal = document.getElementById('saveKeyLocalChk').checked;
@@ -569,7 +781,7 @@
         safeWriteStorage(STORAGE_APIKEY_KEY, saveLocal ? apiKey : null);
         btn.disabled = true;
         btnText.textContent = '조회 중...';
-        statusEl.textContent = '원정대 목록 조회 중...';
+        statusEl.textContent = `[${targetAcc.label}] 원정대 목록 조회 중...`;
 
         const headers = {
           'Accept': 'application/json',
@@ -596,12 +808,12 @@
             .slice(0, 18);
 
           const existingMap = {};
-          state.characters.forEach((c) => { existingMap[c.name] = c; });
+          targetAcc.characters.forEach((c) => { existingMap[c.name] = c; });
 
           const fetchedCharacters = [];
           for (let i = 0; i < serverChars.length; i++) {
             const c = serverChars[i];
-            statusEl.textContent = `전투력 조회 중 (${i + 1}/${serverChars.length}) ${c.CharacterName}`;
+            statusEl.textContent = `[${targetAcc.label}] 전투력 조회 중 (${i + 1}/${serverChars.length}) ${c.CharacterName}`;
             let cp = 0;
             try {
               const profRes = await fetch(`https://developer-lostark.game.onstove.com/armories/characters/${encodeURIComponent(c.CharacterName)}/profiles`, { headers });
@@ -614,8 +826,8 @@
             } catch (_innerErr) {}
 
             const prev = existingMap[c.CharacterName];
-            const isGold = prev ? prev.isGold : (i < 6);
-            const slots = (prev && !state.isDemo && Array.isArray(prev.slots) && prev.slots.length === 2)
+            const isGold = prev ? Boolean(prev.isGold) : false;
+            const slots = (prev && !targetAcc.isDemo && Array.isArray(prev.slots) && prev.slots.length === 2)
               ? prev.slots
               : recommendTwoRaids(cp);
 
@@ -632,19 +844,21 @@
           }
 
           fetchedCharacters.sort((a, b) => (b.cp - a.cp) || (parseNumberStr(b.ilvl) - parseNumberStr(a.ilvl)));
-          if (state.isDemo) {
-            fetchedCharacters.forEach((ch, idx) => { ch.isGold = idx < 6; });
+          if (targetAcc.isDemo || targetAcc.characters.length === 0) {
+            fetchedCharacters.forEach((ch, idx) => { ch.isGold = idx < MAX_GOLD_CHARS; });
+          } else {
+            enforceGoldLimit(fetchedCharacters);
           }
 
-          state.characters = fetchedCharacters;
-          state.isDemo = false;
-          state.repCharName = repName;
-          state.filterServer = 'ALL';
+          targetAcc.characters = fetchedCharacters;
+          targetAcc.isDemo = false;
+          targetAcc.repCharName = repName;
+          targetAcc.filterServer = 'ALL';
           saveState();
           renderAll();
 
-          statusEl.textContent = `${primaryServer} ${fetchedCharacters.length}캐릭 동기화 완료`;
-          showToast(`${primaryServer} 원정대 ${fetchedCharacters.length}명을 불러왔습니다.`, 'success');
+          statusEl.textContent = `[${targetAcc.label}] ${primaryServer} ${fetchedCharacters.length}캐릭 동기화 완료`;
+          showToast(`[${targetAcc.label}] ${primaryServer} 원정대 ${fetchedCharacters.length}명을 불러왔습니다.`, 'success');
         } catch (err) {
           const msg = err && err.message ? err.message : '네트워크 오류가 발생했습니다.';
           statusEl.textContent = msg;
@@ -686,52 +900,89 @@
         }).join('');
       }
 
+      function renderAccountBar() {
+        const activeAcc = getActiveAccount();
+        const tabsEl = document.getElementById('accountTabsContainer');
+        const deleteBtn = document.getElementById('deleteAccountBtn');
+        const summaryEl = document.getElementById('allAccountsSummary');
+        const apiTargetLabel = document.getElementById('apiTargetAccountLabel');
+
+        apiTargetLabel.textContent = activeAcc.label;
+
+        let allEarned = 0;
+        let allPlanned = 0;
+        let allDone = 0;
+        let allTotal = 0;
+
+        tabsEl.innerHTML = state.accounts.map((acc) => {
+          const st = calcAccountStats(acc);
+          allEarned += st.earnedTotal;
+          allPlanned += st.plannedTotal;
+          allDone += st.doneSlots;
+          allTotal += st.totalSlots;
+
+          const isActive = acc.id === activeAcc.id;
+          const isComplete = st.totalSlots > 0 && st.doneSlots === st.totalSlots;
+          const badgeClass = isComplete
+            ? 'text-[#5fb882]'
+            : (isActive ? 'text-[#aeb4c0]' : 'text-[#6c7280]');
+
+          return `
+            <button type="button"
+              data-action="switch-account"
+              data-account-id="${escapeHtml(acc.id)}"
+              class="inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-xs transition ${isActive
+                ? 'border-[#5a6173] bg-[#252832] font-semibold text-[#f1f3f5]'
+                : 'border-[#252830] bg-[#14161a] text-[#8b909a] hover:border-[#363b47] hover:text-[#cfd4dc]'}">
+              <span>${escapeHtml(acc.label)}</span>
+              <span class="text-[10px] tabular-nums ${badgeClass}">${st.doneSlots}/${st.totalSlots}</span>
+            </button>
+          `;
+        }).join('');
+
+        if (state.accounts.length > 1) {
+          deleteBtn.classList.remove('hidden');
+          summaryEl.classList.remove('hidden');
+          summaryEl.classList.add('inline-flex');
+          document.getElementById('allAccEarnedTotal').textContent = `${formatGold(allEarned)} G`;
+          document.getElementById('allAccPlannedTotal').textContent = `${formatGold(allPlanned)} G`;
+          document.getElementById('allAccProgress').textContent = `${allDone}/${allTotal}`;
+        } else {
+          deleteBtn.classList.add('hidden');
+          summaryEl.classList.add('hidden');
+          summaryEl.classList.remove('inline-flex');
+        }
+      }
+
       function renderServerFilter() {
+        const activeAcc = getActiveAccount();
         const select = document.getElementById('filterServerSelect');
-        const servers = Array.from(new Set(state.characters.map((c) => c.server).filter(Boolean)));
+        const servers = Array.from(new Set(activeAcc.characters.map((c) => c.server).filter(Boolean)));
+        if (activeAcc.filterServer !== 'ALL' && !servers.includes(activeAcc.filterServer)) {
+          activeAcc.filterServer = 'ALL';
+        }
         select.innerHTML = '<option value="ALL">전체 서버</option>' +
-          servers.map((s) => `<option value="${escapeHtml(s)}" ${s === state.filterServer ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('');
+          servers.map((s) => `<option value="${escapeHtml(s)}" ${s === activeAcc.filterServer ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('');
       }
 
       function renderKpis() {
-        let earnedTrade = 0;
-        let earnedBound = 0;
-        let plannedTotal = 0;
-        let totalSlots = 0;
-        let doneSlots = 0;
-        let goldCharCount = 0;
+        const activeAcc = getActiveAccount();
+        const st = calcAccountStats(activeAcc);
+        const remaining = Math.max(0, st.plannedTotal - st.earnedTotal);
+        const pct = st.totalSlots > 0 ? Math.round((st.doneSlots / st.totalSlots) * 100) : 0;
 
-        state.characters.forEach((ch) => {
-          if (ch.isGold) goldCharCount++;
-          ch.slots.forEach((slot) => {
-            if (!slot.raidId || !RAID_MAP[slot.raidId]) return;
-            const g = calcSlotGold(slot, ch.isGold);
-            totalSlots++;
-            plannedTotal += g.total;
-            if (slot.done) {
-              doneSlots++;
-              earnedTrade += g.tradeable;
-              earnedBound += g.bound;
-            }
-          });
-        });
-
-        const earnedTotal = earnedTrade + earnedBound;
-        const remaining = Math.max(0, plannedTotal - earnedTotal);
-        const pct = totalSlots > 0 ? Math.round((doneSlots / totalSlots) * 100) : 0;
-
-        document.getElementById('kpiEarnedTotal').textContent = `${formatGold(earnedTotal)} G`;
-        document.getElementById('kpiEarnedTrade').textContent = formatGold(earnedTrade);
-        document.getElementById('kpiEarnedBound').textContent = formatGold(earnedBound);
-        document.getElementById('kpiPlannedTotal').textContent = `${formatGold(plannedTotal)} G`;
+        document.getElementById('kpiEarnedTotal').textContent = `${formatGold(st.earnedTotal)} G`;
+        document.getElementById('kpiEarnedTrade').textContent = formatGold(st.earnedTrade);
+        document.getElementById('kpiEarnedBound').textContent = formatGold(st.earnedBound);
+        document.getElementById('kpiPlannedTotal').textContent = `${formatGold(st.plannedTotal)} G`;
         document.getElementById('kpiRemainingTotal').textContent = `${formatGold(remaining)} G`;
-        document.getElementById('kpiProgressCount').textContent = `${doneSlots}/${totalSlots}`;
+        document.getElementById('kpiProgressCount').textContent = `${st.doneSlots}/${st.totalSlots}`;
         document.getElementById('kpiProgressPct').textContent = `(${pct}%)`;
         document.getElementById('kpiProgressBar').style.width = `${pct}%`;
-        document.getElementById('kpiGoldChars').textContent = String(goldCharCount);
+        document.getElementById('kpiGoldChars').textContent = String(st.goldCharCount);
 
         const demoBadge = document.getElementById('demoBadge');
-        if (state.isDemo) demoBadge.classList.remove('hidden');
+        if (activeAcc.isDemo) demoBadge.classList.remove('hidden');
         else demoBadge.classList.add('hidden');
       }
 
@@ -830,12 +1081,13 @@
       }
 
       function renderRoster() {
+        const activeAcc = getActiveAccount();
         const container = document.getElementById('rosterContainer');
         const emptyState = document.getElementById('emptyState');
 
-        const filtered = state.characters.filter((ch) => {
-          if (state.filterServer !== 'ALL' && ch.server !== state.filterServer) return false;
-          if (state.onlyUnfinished) {
+        const filtered = activeAcc.characters.filter((ch) => {
+          if (activeAcc.filterServer !== 'ALL' && ch.server !== activeAcc.filterServer) return false;
+          if (activeAcc.onlyUnfinished) {
             const activeSlots = ch.slots.filter((s) => s.raidId && RAID_MAP[s.raidId]);
             if (activeSlots.length === 0 || activeSlots.every((s) => s.done)) return false;
           }
@@ -883,8 +1135,8 @@
                       <button type="button"
                         data-action="toggle-gold"
                         data-char-id="${escapeHtml(ch.id)}"
-                        title="골드 획득 지정 (원정대 6캐릭)"
-                        class="shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-medium leading-none ${ch.isGold ? 'border-[#63512b] bg-[#2a2417] text-[#d9b15f]' : 'border-[#2a2d36] bg-[#131519] text-[#6d7380] hover:text-[#cfd4dc]'}">
+                        title="${ch.isGold ? '골드 획득 지정 중 (클릭 시 귀속으로 변경)' : '전액 귀속 골드 캐릭터 (클릭 시 골드 지정 · 최대 6캐릭)'}"
+                        class="shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-medium leading-none transition ${ch.isGold ? 'border-[#63512b] bg-[#2a2417] text-[#d9b15f] hover:border-[#8a703b]' : 'border-[#2b3c52] bg-[#161e29] text-[#7aa7d9] hover:border-[#456185] hover:text-[#a2c5eb]'}">
                         ${ch.isGold ? '골드' : '귀속'}
                       </button>
                       <span class="truncate font-semibold ${isAllDone ? 'text-[#8ba695]' : 'text-[#f1f3f5]'}">${escapeHtml(ch.name)}</span>
@@ -978,13 +1230,25 @@
       }
 
       function renderAll() {
+        const activeAcc = getActiveAccount();
         renderApiPanel();
         renderTabs();
+        renderAccountBar();
         renderEditModeBtn();
         renderServerFilter();
         renderKpis();
         renderRoster();
-        document.getElementById('onlyUnfinishedChk').checked = state.onlyUnfinished;
+        document.getElementById('onlyUnfinishedChk').checked = activeAcc.onlyUnfinished;
+        document.getElementById('repCharInput').value = activeAcc.repCharName || '';
+      }
+
+      function switchAccount(accountId) {
+        if (!state.accounts.some((a) => a.id === accountId)) return;
+        state.activeAccountId = accountId;
+        state.editMode = false;
+        saveState();
+        document.getElementById('apiStatusText').textContent = '';
+        renderAll();
       }
 
       // Event Listeners
@@ -1028,7 +1292,7 @@
         showToast('저장된 API 키를 삭제했습니다.', 'info');
       });
 
-      document.getElementById('fetchRosterBtn').addEventListener('click', fetchLostArkRoster);
+      document.getElementById('fetchRosterBtn').addEventListener('click', () => fetchLostArkRoster());
 
       document.getElementById('repCharInput').addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
@@ -1037,23 +1301,157 @@
         }
       });
 
+      // Account Switcher Events
+      document.getElementById('accountTabsContainer').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action="switch-account"]');
+        if (!btn) return;
+        switchAccount(btn.dataset.accountId);
+      });
+
+      // Add / Rename Account Modal
+      const accountModal = document.getElementById('accountModal');
+      const accountModalTitle = document.getElementById('accountModalTitle');
+      const accountLabelInput = document.getElementById('accountLabelInput');
+      const accountRepCharField = document.getElementById('accountRepCharField');
+      const accountRepCharInput = document.getElementById('accountRepCharInput');
+      const submitAccountModalBtn = document.getElementById('submitAccountModalBtn');
+      let accountModalMode = 'add';
+
+      function openAccountModal(mode) {
+        accountModalMode = mode;
+        const activeAcc = getActiveAccount();
+        if (mode === 'add') {
+          accountModalTitle.textContent = '계정 추가';
+          accountLabelInput.value = `계정 ${state.accounts.length + 1}`;
+          accountRepCharInput.value = '';
+          accountRepCharField.classList.remove('hidden');
+          submitAccountModalBtn.textContent = '추가';
+        } else {
+          accountModalTitle.textContent = '계정 이름 변경';
+          accountLabelInput.value = activeAcc.label;
+          accountRepCharField.classList.add('hidden');
+          submitAccountModalBtn.textContent = '저장';
+        }
+        accountModal.classList.remove('hidden');
+        accountModal.classList.add('flex');
+        accountLabelInput.focus();
+        accountLabelInput.select();
+      }
+
+      function closeAccountModal() {
+        accountModal.classList.add('hidden');
+        accountModal.classList.remove('flex');
+      }
+
+      document.getElementById('addAccountBtn').addEventListener('click', () => openAccountModal('add'));
+      document.getElementById('renameAccountBtn').addEventListener('click', () => openAccountModal('rename'));
+      document.getElementById('closeAccountModalBtn').addEventListener('click', closeAccountModal);
+      document.getElementById('cancelAccountModalBtn').addEventListener('click', closeAccountModal);
+
+      document.getElementById('accountForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const label = accountLabelInput.value.trim();
+        if (!label) return;
+
+        if (accountModalMode === 'add') {
+          const repChar = accountRepCharInput.value.trim();
+          const newAcc = createAccountObj(`acc_${Date.now()}`, label, {
+            isDemo: false,
+            repCharName: repChar,
+            characters: []
+          });
+          state.accounts.push(newAcc);
+          state.activeAccountId = newAcc.id;
+          state.editMode = false;
+          if (!state.apiPanelOpen) state.apiPanelOpen = true;
+          saveState();
+          closeAccountModal();
+          renderAll();
+
+          const hasKey = Boolean(document.getElementById('apiKeyInput').value.trim());
+          if (repChar && hasKey) {
+            fetchLostArkRoster(newAcc.id);
+          } else {
+            showToast(`[${label}] 계정을 추가했습니다. 대표 캐릭터를 불러오거나 추가해 주세요.`, 'info');
+            if (!hasKey) document.getElementById('apiKeyInput').focus();
+            else document.getElementById('repCharInput').focus();
+          }
+        } else {
+          const activeAcc = getActiveAccount();
+          activeAcc.label = label;
+          saveState();
+          closeAccountModal();
+          renderAccountBar();
+          showToast(`계정 이름을 "${label}"(으)로 변경했습니다.`, 'success');
+        }
+      });
+
+      // Delete Account Modal
+      const deleteAccountModal = document.getElementById('deleteAccountModal');
+      function openDeleteAccountModal() {
+        if (state.accounts.length <= 1) return;
+        const activeAcc = getActiveAccount();
+        document.getElementById('deleteAccountModalDesc').textContent =
+          `"${activeAcc.label}" 계정과 포함된 캐릭터 ${activeAcc.characters.length}명의 체크 기록을 삭제합니다.`;
+        deleteAccountModal.classList.remove('hidden');
+        deleteAccountModal.classList.add('flex');
+      }
+      function closeDeleteAccountModal() {
+        deleteAccountModal.classList.add('hidden');
+        deleteAccountModal.classList.remove('flex');
+      }
+
+      document.getElementById('deleteAccountBtn').addEventListener('click', openDeleteAccountModal);
+      document.getElementById('cancelDeleteAccountBtn').addEventListener('click', closeDeleteAccountModal);
+      document.getElementById('confirmDeleteAccountBtn').addEventListener('click', () => {
+        if (state.accounts.length <= 1) return;
+        const idx = state.accounts.findIndex((a) => a.id === state.activeAccountId);
+        if (idx === -1) return;
+        const removedLabel = state.accounts[idx].label;
+        state.accounts.splice(idx, 1);
+        state.activeAccountId = state.accounts[Math.max(0, idx - 1)].id;
+        state.editMode = false;
+        saveState();
+        closeDeleteAccountModal();
+        renderAll();
+        showToast(`"${removedLabel}" 계정을 삭제했습니다.`, 'info');
+      });
+
       document.getElementById('filterServerSelect').addEventListener('change', (e) => {
-        state.filterServer = e.target.value;
+        const activeAcc = getActiveAccount();
+        activeAcc.filterServer = e.target.value;
         saveState();
         renderRoster();
       });
 
       document.getElementById('onlyUnfinishedChk').addEventListener('change', (e) => {
-        state.onlyUnfinished = e.target.checked;
+        const activeAcc = getActiveAccount();
+        activeAcc.onlyUnfinished = e.target.checked;
         saveState();
         renderRoster();
       });
 
       document.getElementById('autoRecommendAllBtn').addEventListener('click', () => {
-        state.characters.forEach((ch) => { ch.slots = recommendTwoRaids(ch.cp); });
+        const activeAcc = getActiveAccount();
+        activeAcc.characters.forEach((ch) => { ch.slots = recommendTwoRaids(ch.cp); });
         saveState();
         renderAll();
-        showToast('전투력 기준으로 최상위 2종 레이드를 배치했습니다.', 'success');
+        showToast(`[${activeAcc.label}] 전투력 기준으로 최상위 2종 레이드를 배치했습니다.`, 'success');
+      });
+
+      document.getElementById('autoGoldTop6Btn').addEventListener('click', () => {
+        const activeAcc = getActiveAccount();
+        assignTopGoldChars(activeAcc.characters, MAX_GOLD_CHARS);
+        saveState();
+        renderAll();
+        const goldCount = activeAcc.characters.filter((c) => c.isGold).length;
+        const boundCount = activeAcc.characters.length - goldCount;
+        showToast(
+          boundCount > 0
+            ? `[${activeAcc.label}] 상위 ${goldCount}캐릭 골드 지정 · 나머지 ${boundCount}캐릭 전부 귀속 적용`
+            : `[${activeAcc.label}] 상위 ${goldCount}캐릭을 골드 지정했습니다.`,
+          'success'
+        );
       });
 
       const rosterEl = document.getElementById('rosterContainer');
@@ -1062,7 +1460,8 @@
         const target = e.target;
         const action = target.dataset.action;
         if (!action) return;
-        const ch = state.characters.find((c) => c.id === target.dataset.charId);
+        const activeAcc = getActiveAccount();
+        const ch = activeAcc.characters.find((c) => c.id === target.dataset.charId);
         if (!ch) return;
 
         if (action === 'select-raid') {
@@ -1073,6 +1472,7 @@
             ch.slots[idx].chest = false;
           }
           saveState();
+          renderAccountBar();
           renderKpis();
           renderRoster();
         } else if (action === 'edit-cp') {
@@ -1083,42 +1483,53 @@
       });
 
       rosterEl.addEventListener('click', (e) => {
+        const activeAcc = getActiveAccount();
         // 1. Check inner action buttons first (chest, gold, delete, char-all)
         const btn = e.target.closest('button[data-action]');
         if (btn) {
           e.stopPropagation();
           const action = btn.dataset.action;
-          const idx = state.characters.findIndex((c) => c.id === btn.dataset.charId);
+          const idx = activeAcc.characters.findIndex((c) => c.id === btn.dataset.charId);
           if (idx === -1) return;
 
           if (action === 'toggle-chest') {
             const slotIdx = Number(btn.dataset.slotIdx);
-            state.characters[idx].slots[slotIdx].chest = !state.characters[idx].slots[slotIdx].chest;
+            activeAcc.characters[idx].slots[slotIdx].chest = !activeAcc.characters[idx].slots[slotIdx].chest;
             saveState();
+            renderAccountBar();
             renderKpis();
             renderRoster();
           } else if (action === 'toggle-char-all') {
-            const ch = state.characters[idx];
+            const ch = activeAcc.characters[idx];
             const active = ch.slots.filter((s) => s.raidId && RAID_MAP[s.raidId]);
             if (active.length === 0) return;
             const shouldCheck = !active.every((s) => s.done);
             active.forEach((s) => { s.done = shouldCheck; });
             saveState();
+            renderAccountBar();
             renderKpis();
             renderRoster();
           } else if (action === 'toggle-gold') {
-            const ch = state.characters[idx];
-            if (!ch.isGold && state.characters.filter((c) => c.isGold).length >= 6) {
-              showToast('골드 획득 지정은 원정대당 최대 6캐릭터까지 가능합니다.', 'error');
+            const ch = activeAcc.characters[idx];
+            const currentGoldCount = activeAcc.characters.filter((c) => c.isGold).length;
+            if (!ch.isGold && currentGoldCount >= MAX_GOLD_CHARS) {
+              showToast('이미 6캐릭이 골드 지정되어 나머지는 귀속 상태입니다. 변경하려면 기존 골드 캐릭터를 먼저 해제해 주세요.', 'error');
               return;
             }
             ch.isGold = !ch.isGold;
+            enforceGoldLimit(activeAcc.characters);
             saveState();
+            renderAccountBar();
             renderKpis();
             renderRoster();
+            const nextGoldCount = activeAcc.characters.filter((c) => c.isGold).length;
+            const boundCount = activeAcc.characters.length - nextGoldCount;
+            if (ch.isGold && nextGoldCount === MAX_GOLD_CHARS && boundCount > 0) {
+              showToast(`골드 지정 6/6 완료 — 나머지 ${boundCount}캐릭터는 전액 귀속 골드로 계산됩니다.`, 'info');
+            }
           } else if (action === 'delete-char') {
-            const removedName = state.characters[idx].name;
-            state.characters.splice(idx, 1);
+            const removedName = activeAcc.characters[idx].name;
+            activeAcc.characters.splice(idx, 1);
             saveState();
             renderAll();
             showToast(`${removedName} 캐릭터를 삭제했습니다.`, 'info');
@@ -1129,11 +1540,12 @@
         // 2. Full clickable raid tile toggle
         const tile = e.target.closest('[data-action="toggle-done-tile"]');
         if (tile) {
-          const ch = state.characters.find((c) => c.id === tile.dataset.charId);
+          const ch = activeAcc.characters.find((c) => c.id === tile.dataset.charId);
           if (!ch) return;
           const slotIdx = Number(tile.dataset.slotIdx);
           ch.slots[slotIdx].done = !ch.slots[slotIdx].done;
           saveState();
+          renderAccountBar();
           renderKpis();
           renderRoster();
         }
@@ -1145,11 +1557,13 @@
         const tile = e.target.closest('[data-action="toggle-done-tile"]');
         if (!tile || e.target.tagName === 'BUTTON') return;
         e.preventDefault();
-        const ch = state.characters.find((c) => c.id === tile.dataset.charId);
+        const activeAcc = getActiveAccount();
+        const ch = activeAcc.characters.find((c) => c.id === tile.dataset.charId);
         if (!ch) return;
         const slotIdx = Number(tile.dataset.slotIdx);
         ch.slots[slotIdx].done = !ch.slots[slotIdx].done;
         saveState();
+        renderAccountBar();
         renderKpis();
         renderRoster();
       });
@@ -1173,6 +1587,7 @@
 
       document.getElementById('addCharForm').addEventListener('submit', (e) => {
         e.preventDefault();
+        const activeAcc = getActiveAccount();
         const name = document.getElementById('newCharName').value.trim();
         const cls = document.getElementById('newCharClass').value.trim() || '모험가';
         const server = document.getElementById('newCharServer').value.trim() || '루페온';
@@ -1180,27 +1595,42 @@
         const ilvl = document.getElementById('newCharIlvl').value.trim() || '1640.00';
         if (!name) return;
 
-        const goldCount = state.characters.filter((c) => c.isGold).length;
-        state.characters.push({
+        const goldCount = activeAcc.characters.filter((c) => c.isGold).length;
+        activeAcc.characters.push({
           id: `manual_${Date.now()}`,
           name,
           cls,
           server,
           ilvl,
           cp,
-          isGold: goldCount < 6,
+          isGold: goldCount < MAX_GOLD_CHARS,
           slots: recommendTwoRaids(cp)
         });
-        state.isDemo = false;
+        enforceGoldLimit(activeAcc.characters);
+        activeAcc.isDemo = false;
         saveState();
         closeAddCharModal();
         renderAll();
-        showToast(`${name} 캐릭터를 추가했습니다.`, 'success');
+        showToast(`[${activeAcc.label}] ${name} 캐릭터를 추가했습니다.`, 'success');
       });
 
       // Reset Modal
       const resetModal = document.getElementById('resetModal');
       function openResetModal() {
+        const activeAcc = getActiveAccount();
+        const resetAllBtn = document.getElementById('confirmResetAllBtn');
+        const resetBtn = document.getElementById('confirmResetBtn');
+        const descEl = document.getElementById('resetModalDesc');
+
+        if (state.accounts.length > 1) {
+          descEl.textContent = `"${activeAcc.label}" 계정만 초기화하거나, 등록된 전체 계정(${state.accounts.length}개)의 이번 주 완료 체크를 모두 해제할 수 있습니다.`;
+          resetBtn.textContent = '현재 계정 초기화';
+          resetAllBtn.classList.remove('hidden');
+        } else {
+          descEl.textContent = '모든 캐릭터의 이번 주 레이드 완료 체크를 해제합니다. 캐릭터와 레이드 구성은 유지됩니다.';
+          resetBtn.textContent = '초기화';
+          resetAllBtn.classList.add('hidden');
+        }
         resetModal.classList.remove('hidden');
         resetModal.classList.add('flex');
       }
@@ -1212,12 +1642,23 @@
       document.getElementById('manualResetBtn').addEventListener('click', openResetModal);
       document.getElementById('cancelResetBtn').addEventListener('click', closeResetModal);
       document.getElementById('confirmResetBtn').addEventListener('click', () => {
-        state.characters.forEach((ch) => { ch.slots.forEach((s) => { s.done = false; }); });
+        const activeAcc = getActiveAccount();
+        activeAcc.characters.forEach((ch) => { ch.slots.forEach((s) => { s.done = false; }); });
         state.weekKey = getCurrentWeekKey();
         saveState();
         closeResetModal();
         renderAll();
-        showToast('주간 체크를 초기화했습니다.', 'success');
+        showToast(`[${activeAcc.label}] 주간 체크를 초기화했습니다.`, 'success');
+      });
+      document.getElementById('confirmResetAllBtn').addEventListener('click', () => {
+        state.accounts.forEach((acc) => {
+          acc.characters.forEach((ch) => { ch.slots.forEach((s) => { s.done = false; }); });
+        });
+        state.weekKey = getCurrentWeekKey();
+        saveState();
+        closeResetModal();
+        renderAll();
+        showToast(`전체 ${state.accounts.length}개 계정의 주간 체크를 초기화했습니다.`, 'success');
       });
 
       // Backup / Restore Modal
@@ -1232,17 +1673,18 @@
         jsonModalMode = mode;
         if (mode === 'export') {
           jsonModalTitle.textContent = '데이터 백업 (JSON)';
-          jsonModalDesc.textContent = '아래 JSON을 복사해 두면 다른 브라우저에서 그대로 복원할 수 있습니다. (API 키 제외)';
+          jsonModalDesc.textContent = `등록된 전체 계정(${state.accounts.length}개) 데이터를 복사해 두면 다른 브라우저에서 그대로 복원할 수 있습니다. (API 키 제외)`;
           jsonTextarea.value = JSON.stringify({
+            version: 2,
             weekKey: state.weekKey,
-            repCharName: state.repCharName,
-            characters: state.characters
+            activeAccountId: state.activeAccountId,
+            accounts: state.accounts
           }, null, 2);
           jsonTextarea.readOnly = true;
           actionJsonBtn.textContent = '복사';
         } else {
           jsonModalTitle.textContent = '데이터 복원 (JSON)';
-          jsonModalDesc.textContent = '백업해 둔 JSON을 붙여넣고 복원 버튼을 눌러주세요.';
+          jsonModalDesc.textContent = '백업해 둔 JSON을 붙여넣고 복원 버튼을 눌러주세요. (기존 단일 계정 백업도 호환됩니다)';
           jsonTextarea.value = '';
           jsonTextarea.readOnly = false;
           actionJsonBtn.textContent = '복원';
@@ -1280,17 +1722,34 @@
         } else {
           try {
             const parsed = JSON.parse(jsonTextarea.value);
-            if (!parsed || !Array.isArray(parsed.characters)) throw new Error();
-            state.characters = parsed.characters;
-            if (parsed.repCharName) {
-              state.repCharName = parsed.repCharName;
-              document.getElementById('repCharInput').value = parsed.repCharName;
+            if (parsed && Array.isArray(parsed.accounts) && parsed.accounts.length > 0) {
+              state.accounts = parsed.accounts.map((a, i) => normalizeAccount(a, i));
+              state.activeAccountId = state.accounts.some((a) => a.id === parsed.activeAccountId)
+                ? parsed.activeAccountId
+                : state.accounts[0].id;
+              if (parsed.weekKey) state.weekKey = parsed.weekKey;
+              saveState();
+              closeJsonModal();
+              renderAll();
+              showToast(`총 ${state.accounts.length}개 계정 데이터를 복원했습니다.`, 'success');
+            } else if (parsed && Array.isArray(parsed.characters)) {
+              const activeAcc = getActiveAccount();
+              const normalized = normalizeAccount({
+                ...activeAcc,
+                repCharName: parsed.repCharName || activeAcc.repCharName,
+                isDemo: false,
+                characters: parsed.characters
+              }, 0);
+              activeAcc.characters = normalized.characters;
+              activeAcc.repCharName = normalized.repCharName;
+              activeAcc.isDemo = false;
+              saveState();
+              closeJsonModal();
+              renderAll();
+              showToast(`[${activeAcc.label}] ${activeAcc.characters.length}캐릭 데이터를 복원했습니다.`, 'success');
+            } else {
+              throw new Error();
             }
-            state.isDemo = false;
-            saveState();
-            closeJsonModal();
-            renderAll();
-            showToast(`${state.characters.length}캐릭 데이터를 복원했습니다.`, 'success');
           } catch (_err) {
             showToast('올바른 JSON 형식이 아닙니다.', 'error');
           }
